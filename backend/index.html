@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusBook — Layanan Peminjaman Fasilitas</title>
+    <style>
+        :root {
+            --bg: #f5f5f4;
+            --surface: #ffffff;
+            --subtle: #fafaf9;
+            --ink: #111827;
+            --ink-2: #4b5563;
+            --ink-3: #6b7280;
+            --line: #e5e7eb;
+            --line-2: #d1d5db;
+            --navy: #1b365d;
+            --navy-hover: #132847;
+            --navy-tint: #eef2f7;
+            --green: #166534;
+            --green-bg: #dcfce7;
+            --amber: #92400e;
+            --amber-bg: #fef3c7;
+            --red: #991b1b;
+            --red-bg: #fee2e2;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            font-size: 14px;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        .hidden { display: none !important; }
+
+        /* ================= INSTITUTIONAL HEADER ================= */
+        .site-header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--line);
+            height: 58px;
+            padding: 0 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--ink);
+        }
+
+        .brand-box {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: var(--navy);
+            color: #fff;
+            font-weight: 700;
+            font-size: 13px;
+            display: grid;
+            place-items: center;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-name {
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: -0.01em;
+        }
+
+        .brand-sep {
+            color: var(--line-2);
+            margin: 0 2px;
+        }
+
+        .brand-dept {
+            font-size: 13px;
+            color: var(--ink-3);
+            font-weight: 400;
+        }
+
+        .header-meta {
+            font-size: 12.5px;
+            color: var(--ink-3);
+        }
+
+        .header-user {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .user-label {
+            text-align: right;
+            line-height: 1.25;
+        }
+
+        .user-label strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .user-label span {
+            font-size: 11.5px;
+            color: var(--ink-3);
+        }
+
+        /* ================= LOGIN VIEW ================= */
+        .login-wrap {
+            max-width: 980px;
+            margin: 44px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 32px;
+            align-items: start;
+        }
+
+        .schedule-board {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .board-head {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+        }
+
+        .board-head h2 {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .board-date {
+            font-size: 12px;
+            color: var(--ink-3);
+        }
+
+        .room-row {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .room-row:last-child { border-bottom: none; }
+
+        .room-name {
+            font-weight: 600;
+            font-size: 13.5px;
+            color: var(--ink);
+        }
+
+        .room-meta {
+            font-size: 12px;
+            color: var(--ink-3);
+            margin-top: 2px;
+        }
+
+        .room-slot {
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .slot-time {
+            display: block;
+            font-size: 11.5px;
+            color: var(--ink-3);
+            margin-top: 3px;
+        }
+
+        .board-foot {
+            padding: 12px 20px;
+            background: var(--subtle);
+            border-top: 1px solid var(--line);
+            font-size: 12px;
+            color: var(--ink-3);
+        }
+
+        .login-card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 26px 24px 22px;
+        }
+
+        .login-card h1 {
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            margin-bottom: 4px;
+        }
+
+        .login-card .lead {
+            font-size: 13px;
+            color: var(--ink-2);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 5px;
+        }
+
+        .input {
+            width: 100%;
+            height: 38px;
+            padding: 0 11px;
+            border: 1px solid var(--line-2);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13.5px;
+            color: var(--ink);
+            background: #fff;
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: var(--navy);
+            box-shadow: 0 0 0 2px rgba(27, 54, 93, 0.14);
+        }
+
+        .pw-field {
+            position: relative;
+        }
+
+        .pw-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: none;
+            color: var(--ink-3);
+            font-size: 12px;
+            cursor: pointer;
+            padding: 2px 5px;
+        }
+
+        .pw-btn:hover { color: var(--ink); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+
+        .btn-navy {
+            background: var(--navy);
+            color: #fff;
+        }
+
+        .btn-navy:hover { background: var(--navy-hover); }
+
+        .btn-full {
+            width: 100%;
+            height: 39px;
+            margin-top: 4px;
+        }
+
+        .btn-line {
+            background: #fff;
+            border-color: var(--line-2);
+            color: var(--ink);
+            height: 32px;
+            padding: 0 11px;
+            font-size: 12.5px;
+        }
+
+        .btn-line:hover { background: var(--subtle); }
+
+        .btn-xs {
+            height: 28px;
+            padding: 0 10px;
+            font-size: 12px;
+            border-radius: 5px;
+        }
+
+        .btn-approve { background: var(--green); color: #fff; }
+        .btn-approve:hover { background: #14532d; }
+
+        .btn-reject { background: #fff; color: var(--red); border-color: #fca5a5; }
+        .btn-reject:hover { background: var(--red-bg); }
+
+        .error-box {
+            display: none;
+            font-size: 12.5px;
+            color: var(--red);
+            background: var(--red-bg);
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 9px 11px;
+            margin-bottom: 14px;
+        }
+
+        .error-box.show { display: block; }
+
+        .demo-line {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            font-size: 12px;
+            color: var(--ink-3);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .demo-links {
+            display: flex;
+            gap: 10px;
+        }
+
+        .link-btn {
+            background: none;
+            border: none;
+            color: var(--navy);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .link-btn:hover { color: var(--navy-hover); }
+
+        /* ================= STATUS TAGS ================= */
+        .tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .tag-ok { background: var(--green-bg); color: var(--green); }
+        .tag-wait { background: var(--amber-bg); color: var(--amber); }
+        .tag-no { background: var(--red-bg); color: var(--red); }
+        .tag-muted { background: #f3f4f6; color: var(--ink-2); }
+
+        /* ================= WORKSPACE AFTER LOGIN ================= */
+        .subnav {
+            background: var(--surface);
+            border-bottom: 1px solid var(--line);
+            padding: 0 28px;
+            display: flex;
+            gap: 4px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            padding: 12px 14px;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--ink-2);
+            cursor: pointer;
+        }
+
+        .tab-btn:hover { color: var(--ink); }
+
+        .tab-btn.active {
+            color: var(--navy);
+            border-bottom-color: var(--navy);
+            font-weight: 600;
+        }
+
+        .page-body {
+            max-width: 980px;
+            margin: 24px auto 48px;
+            padding: 0 24px;
+        }
+
+        .box {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .box-head {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .box-head h2 {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .box-head p {
+            font-size: 12.5px;
+            color: var(--ink-3);
+        }
+
+        .box-pad {
+            padding: 18px 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ink-3);
+            background: var(--subtle);
+            padding: 9px 16px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--line);
+            font-size: 13.5px;
+            vertical-align: middle;
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+        }
+
+        .profile-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .kv span {
+            display: block;
+            font-size: 11.5px;
+            color: var(--ink-3);
+            margin-bottom: 2px;
+        }
+
+        .kv strong {
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #111827;
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s;
+        }
+
+        .toast.show { opacity: 1; }
+
+        @media (max-width: 820px) {
+            .login-wrap { grid-template-columns: 1fr; margin-top: 24px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .profile-grid { grid-template-columns: 1fr 1fr; }
+            .brand-dept, .brand-sep { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ================= TOP BAR ================= -->
+    <header class="site-header">
+        <a href="#" class="brand" onclick="return false;">
+            <span class="brand-box">CB</span>
+            <span class="brand-name">CampusBook</span>
+            <span class="brand-sep">/</span>
+            <span class="brand-dept">Peminjaman Fasilitas Kampus</span>
+        </a>
+
+        <div id="guestHeaderMeta" class="header-meta">Semester Ganjil 2026/2027</div>
+
+        <div id="userHeaderMeta" class="header-user hidden">
+            <div class="user-label">
+                <strong id="hdrName">-</strong>
+                <span id="hdrSub">-</span>
+            </div>
+            <button type="button" id="logoutBtn" class="btn btn-line">Keluar</button>
+        </div>
+    </header>
+
+    <!-- ================= LOGIN VIEW ================= -->
+    <main id="loginView" class="login-wrap">
+        <section class="schedule-board">
+            <div class="board-head">
+                <h2>Ketersediaan Ruang Hari Ini</h2>
+                <span class="board-date">Rabu, 9 Desember 2026</span>
+            </div>
+
+            <div class="room-row">
+                <div>
+                    <div class="room-name">Lab Rekayasa Perangkat Lunak</div>
+                    <div class="room-meta">Gedung Informatika Lt. 2 · Kapasitas 40</div>
+                </div>
+                <div class="room-slot">
+                    <span class="tag tag-ok">Tersedia</span>
+                    <span class="slot-time">13.00 – 17.00 WIB</span>
+                </div>
+            </div>
+
+            <div class="room-row">
+                <div>
+                    <div class="room-name">Ruang Diskusi B-204</div>
+                    <div class="room-meta">Gedung B Lt. 2 · Kapasitas 16</div>
+                </div>
+                <div class="room-slot">
+                    <span class="tag tag-wait">Dipakai</span>
+                    <span class="slot-time">10.00 – 12.00 WIB</span>
+                </div>
+            </div>
+
+            <div class="room-row">
+                <div>
+                    <div class="room-name">Aula Serbaguna Lt. 3</div>
+                    <div class="room-meta">Gedung Utama · Kapasitas 150</div>
+                </div>
+                <div class="room-slot">
+                    <span class="tag tag-ok">Tersedia</span>
+                    <span class="slot-time">08.00 – 16.00 WIB</span>
+                </div>
+            </div>
+
+            <div class="room-row">
+                <div>
+                    <div class="room-name">Lab Jaringan Komputer</div>
+                    <div class="room-meta">Gedung Informatika Lt. 3 · Kapasitas 35</div>
+                </div>
+                <div class="room-slot">
+                    <span class="tag tag-muted">Perawatan</span>
+                    <span class="slot-time">Sampai 10 Des</span>
+                </div>
+            </div>
+
+            <div class="board-foot">
+                Masuk dengan akun mahasiswa untuk mengajukan peminjaman, atau akun admin untuk memverifikasi jadwal.
+            </div>
+        </section>
+
+        <section class="login-card">
+            <h1>Masuk</h1>
+            <p class="lead">Gunakan email kampus Anda untuk melanjutkan.</p>
+
+            <div id="errorBox" class="error-box"></div>
+
+            <form id="loginForm" novalidate>
+                <div class="form-group">
+                    <label for="emailInput">Email</label>
+                    <input id="emailInput" class="input" type="email" placeholder="nama@campusbook.ac.id" autocomplete="username">
+                </div>
+
+                <div class="form-group">
+                    <label for="passwordInput">Kata Sandi</label>
+                    <div class="pw-field">
+                        <input id="passwordInput" class="input" type="password" placeholder="Minimal 6 karakter" autocomplete="current-password" style="padding-right: 54px;">
+                        <button type="button" id="pwToggle" class="pw-btn">Lihat</button>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn btn-navy btn-full">Masuk</button>
+            </form>
+
+            <div class="demo-line">
+                <span>Akun uji:</span>
+                <div class="demo-links">
+                    <button type="button" class="link-btn" id="fillStudent">Mahasiswa</button>
+                    <button type="button" class="link-btn" id="fillAdmin">Admin</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= WORKSPACE VIEW ================= -->
+    <div id="workspaceView" class="hidden">
+        <nav class="subnav" id="subnav"></nav>
+        <main class="page-body" id="pageBody"></main>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const facilities = [
+            { id: 1, name: "Lab Rekayasa Perangkat Lunak", type: "Laboratorium", capacity: 40, active: true },
+            { id: 2, name: "Ruang Diskusi B-204", type: "Ruang Diskusi", capacity: 16, active: true },
+            { id: 3, name: "Aula Serbaguna Lt. 3", type: "Aula", capacity: 150, active: true },
+            { id: 4, name: "Lab Jaringan Komputer", type: "Laboratorium", capacity: 35, active: false }
+        ];
+
+        let bookings = [
+            { id: 101, student: "Zahid Abdullah Nur Mukhlihsin", facility: "Lab Rekayasa Perangkat Lunak", date: "2026-12-12", time: "09:00 - 11:00", status: "PENDING", note: "" },
+            { id: 102, student: "Zahid Abdullah Nur Mukhlihsin", facility: "Ruang Diskusi B-204", date: "2026-12-14", time: "13:00 - 15:00", status: "APPROVED", note: "" }
+        ];
+
+        let currentUser = null;
+        let currentTab = "";
+
+        const loginView = document.getElementById("loginView");
+        const workspaceView = document.getElementById("workspaceView");
+        const guestHeaderMeta = document.getElementById("guestHeaderMeta");
+        const userHeaderMeta = document.getElementById("userHeaderMeta");
+        const emailInput = document.getElementById("emailInput");
+        const passwordInput = document.getElementById("passwordInput");
+        const errorBox = document.getElementById("errorBox");
+        const submitBtn = document.getElementById("submitBtn");
+
+        function toast(msg) {
+            const el = document.getElementById("toast");
+            el.textContent = msg;
+            el.classList.add("show");
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.remove("show"), 2500);
+        }
+
+        function showError(msg) {
+            errorBox.textContent = msg || "";
+            errorBox.className = msg ? "error-box show" : "error-box";
+        }
+
+        document.getElementById("pwToggle").addEventListener("click", (e) => {
+            const hidden = passwordInput.type === "password";
+            passwordInput.type = hidden ? "text" : "password";
+            e.target.textContent = hidden ? "Tutup" : "Lihat";
+        });
+
+        document.getElementById("fillStudent").addEventListener("click", () => {
+            emailInput.value = "zahid@campusbook.ac.id";
+            passwordInput.value = "student123";
+            showError("");
+        });
+
+        document.getElementById("fillAdmin").addEventListener("click", () => {
+            emailInput.value = "admin@campusbook.ac.id";
+            passwordInput.value = "admin123";
+            showError("");
+        });
+
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            showError("");
+
+            const email = emailInput.value.trim().toLowerCase();
+            const password = passwordInput.value;
+
+            if (!email || !password) {
+                showError("Email dan kata sandi wajib diisi.");
+                return;
+            }
+            if (!email.includes("@") || !email.includes(".") || password.length < 6) {
+                showError("Periksa kembali format email atau kata sandi Anda.");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Memeriksa...";
+
+            try {
+                const res = await fetch("/api/auth/login.php", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+
+                if (!res.ok || !data.success) {
+                    showError(data.message || "Email atau kata sandi tidak sesuai.");
+                    return;
+                }
+                openWorkspace(data.user);
+            } catch {
+                showError("Gagal menghubungi server autentikasi.");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Masuk";
+            }
+        });
+
+        function openWorkspace(user) {
+            currentUser = user;
+            const isAdmin = user.role === "ADMIN";
+
+            loginView.classList.add("hidden");
+            guestHeaderMeta.classList.add("hidden");
+            userHeaderMeta.classList.remove("hidden");
+            workspaceView.classList.remove("hidden");
+
+            document.getElementById("hdrName").textContent = user.name;
+            document.getElementById("hdrSub").textContent = isAdmin
+                ? "Admin · NIP " + user.nip
+                : "Mahasiswa · NIM " + user.nim;
+
+            currentTab = isAdmin ? "approvals" : "bookings";
+            renderTabs();
+            renderPage();
+        }
+
+        function renderTabs() {
+            const isAdmin = currentUser.role === "ADMIN";
+            const tabs = isAdmin
+                ? [
+                    { id: "approvals", label: "Antrean Persetujuan" },
+                    { id: "facilities", label: "Kelola Fasilitas" },
+                    { id: "account", label: "Akun & Hak Akses" }
+                ]
+                : [
+                    { id: "bookings", label: "Peminjaman Saya" },
+                    { id: "catalog", label: "Katalog Fasilitas" },
+                    { id: "account", label: "Akun & Hak Akses" }
+                ];
+
+            const nav = document.getElementById("subnav");
+            nav.innerHTML = tabs.map(t => `
+                <button type="button" class="tab-btn ${currentTab === t.id ? "active" : ""}" data-tab="${t.id}">
+                    ${t.label}
+                </button>
+            `).join("");
+
+            nav.querySelectorAll(".tab-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    currentTab = btn.dataset.tab;
+                    renderTabs();
+                    renderPage();
+                });
+            });
+        }
+
+        function renderTag(status) {
+            if (status === "APPROVED") return '<span class="tag tag-ok">Disetujui</span>';
+            if (status === "PENDING") return '<span class="tag tag-wait">Menunggu</span>';
+            if (status === "REJECTED") return '<span class="tag tag-no">Ditolak</span>';
+            return '<span class="tag tag-muted">Dibatalkan</span>';
+        }
+
+        function renderPage() {
+            const body = document.getElementById("pageBody");
+            const isAdmin = currentUser.role === "ADMIN";
+
+            if (currentTab === "bookings") {
+                const activeFacilities = facilities.filter(f => f.active);
+                body.innerHTML = `
+                    <div class="box">
+                        <div class="box-head">
+                            <div>
+                                <h2>Ajukan Peminjaman Baru</h2>
+                                <p>Pilih fasilitas aktif dan jadwal yang diinginkan.</p>
+                            </div>
+                        </div>
+                        <div class="box-pad">
+                            <form id="bookingForm" class="form-grid">
+                                <div>
+                                    <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Fasilitas</label>
+                                    <select id="facSelect" class="input">
+                                        ${activeFacilities.map(f => `<option value="${f.name}">${f.name}</option>`).join("")}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Tanggal</label>
+                                    <input id="dateSelect" type="date" class="input" value="2026-12-16">
+                                </div>
+                                <div>
+                                    <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Jam</label>
+                                    <select id="timeSelect" class="input">
+                                        <option value="08:00 - 10:00">08:00 - 10:00</option>
+                                        <option value="10:00 - 12:00">10:00 - 12:00</option>
+                                        <option value="13:00 - 15:00">13:00 - 15:00</option>
+                                        <option value="15:00 - 17:00">15:00 - 17:00</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-navy" style="height:38px;">Kirim Pengajuan</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-head">
+                            <h2>Riwayat Pengajuan</h2>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr><th>Kode</th><th>Fasilitas</th><th>Tanggal &amp; Jam</th><th>Status</th><th>Tindakan</th></tr>
+                            </thead>
+                            <tbody>
+                                ${bookings.map(b => `
+                                    <tr>
+                                        <td>#${b.id}</td>
+                                        <td><strong>${b.facility}</strong>${b.note ? `<div style="font-size:12px;color:var(--red);margin-top:2px;">Alasan: ${b.note}</div>` : ""}</td>
+                                        <td>${b.date} · ${b.time}</td>
+                                        <td>${renderTag(b.status)}</td>
+                                        <td>
+                                            ${b.status === "PENDING"
+                                                ? `<button type="button" class="btn btn-reject btn-xs cancel-booking" data-id="${b.id}">Batalkan</button>`
+                                                : `<span style="color:var(--ink-3);font-size:12px;">—</span>`}
+                                        </td>
+                                    </tr>
+                                `).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                document.getElementById("bookingForm").addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    const nextId = bookings.length ? bookings[bookings.length - 1].id + 1 : 101;
+                    bookings.unshift({
+                        id: nextId,
+                        student: currentUser.name,
+                        facility: document.getElementById("facSelect").value,
+                        date: document.getElementById("dateSelect").value,
+                        time: document.getElementById("timeSelect").value,
+                        status: "PENDING",
+                        note: ""
+                    });
+                    toast("Pengajuan #" + nextId + " terkirim.");
+                    renderPage();
+                });
+
+                body.querySelectorAll(".cancel-booking").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const item = bookings.find(b => b.id === Number(btn.dataset.id));
+                        if (item) {
+                            item.status = "CANCELLED";
+                            toast("Pengajuan #" + item.id + " dibatalkan.");
+                            renderPage();
+                        }
+                    });
+                });
+                return;
+            }
+
+            if (currentTab === "catalog") {
+                body.innerHTML = `
+                    <div class="box">
+                        <div class="box-head">
+                            <h2>Katalog Fasilitas Kampus</h2>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr><th>Nama Fasilitas</th><th>Jenis</th><th>Kapasitas</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                ${facilities.map(f => `
+                                    <tr>
+                                        <td><strong>${f.name}</strong></td>
+                                        <td>${f.type}</td>
+                                        <td>${f.capacity} orang</td>
+                                        <td>${f.active ? '<span class="tag tag-ok">Aktif</span>' : '<span class="tag tag-muted">Nonaktif</span>'}</td>
+                                    </tr>
+                                `).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                return;
+            }
+
+            if (currentTab === "approvals") {
+                body.innerHTML = `
+                    <div class="box">
+                        <div class="box-head">
+                            <div>
+                                <h2>Antrean Persetujuan Peminjaman</h2>
+                                <p>Tinjau jadwal masuk dan berikan keputusan persetujuan.</p>
+                            </div>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr><th>Kode</th><th>Pemohon</th><th>Fasilitas</th><th>Jadwal</th><th>Status</th><th>Keputusan</th></tr>
+                            </thead>
+                            <tbody>
+                                ${bookings.map(b => `
+                                    <tr>
+                                        <td>#${b.id}</td>
+                                        <td>${b.student}</td>
+                                        <td><strong>${b.facility}</strong></td>
+                                        <td>${b.date} · ${b.time}</td>
+                                        <td>${renderTag(b.status)}</td>
+                                        <td>
+                                            ${b.status === "PENDING"
+                                                ? `<div style="display:flex;gap:6px;">
+                                                    <button type="button" class="btn btn-approve btn-xs act-approve" data-id="${b.id}">Setujui</button>
+                                                    <button type="button" class="btn btn-reject btn-xs act-reject" data-id="${b.id}">Tolak</button>
+                                                   </div>`
+                                                : `<span style="color:var(--ink-3);font-size:12px;">Selesai</span>`}
+                                        </td>
+                                    </tr>
+                                `).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                body.querySelectorAll(".act-approve").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const item = bookings.find(b => b.id === Number(btn.dataset.id));
+                        if (item) {
+                            item.status = "APPROVED";
+                            toast("Pengajuan #" + item.id + " disetujui.");
+                            renderPage();
+                        }
+                    });
+                });
+
+                body.querySelectorAll(".act-reject").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const item = bookings.find(b => b.id === Number(btn.dataset.id));
+                        if (item) {
+                            const reason = prompt("Masukkan alasan penolakan:", "Jadwal bentrok dengan kegiatan prodi");
+                            if (reason && reason.trim()) {
+                                item.status = "REJECTED";
+                                item.note = reason.trim();
+                                toast("Pengajuan #" + item.id + " ditolak.");
+                                renderPage();
+                            }
+                        }
+                    });
+                });
+                return;
+            }
+
+            if (currentTab === "facilities") {
+                body.innerHTML = `
+                    <div class="box">
+                        <div class="box-head">
+                            <h2>Kelola Data Fasilitas</h2>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr><th>Nama Fasilitas</th><th>Jenis</th><th>Kapasitas</th><th>Status</th><th>Aksi</th></tr>
+                            </thead>
+                            <tbody>
+                                ${facilities.map(f => `
+                                    <tr>
+                                        <td><strong>${f.name}</strong></td>
+                                        <td>${f.type}</td>
+                                        <td>${f.capacity} orang</td>
+                                        <td>${f.active ? '<span class="tag tag-ok">Aktif</span>' : '<span class="tag tag-muted">Nonaktif</span>'}</td>
+                                        <td>
+                                            <button type="button" class="btn btn-line btn-xs toggle-fac" data-id="${f.id}">
+                                                ${f.active ? "Nonaktifkan" : "Aktifkan"}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                body.querySelectorAll(".toggle-fac").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const fac = facilities.find(f => f.id === Number(btn.dataset.id));
+                        if (fac) {
+                            fac.active = !fac.active;
+                            toast(fac.name + (fac.active ? " diaktifkan." : " dinonaktifkan."));
+                            renderPage();
+                        }
+                    });
+                });
+                return;
+            }
+
+            // Tab: Account & RBAC
+            body.innerHTML = `
+                <div class="box">
+                    <div class="box-head">
+                        <h2>Informasi Akun</h2>
+                    </div>
+                    <div class="box-pad">
+                        <div class="profile-grid">
+                            <div class="kv"><span>Nama</span><strong>${currentUser.name}</strong></div>
+                            <div class="kv"><span>Email</span><strong>${currentUser.email}</strong></div>
+                            <div class="kv"><span>Peran</span><strong>${currentUser.role}</strong></div>
+                            <div class="kv"><span>${isAdmin ? "NIP" : "NIM"}</span><strong>${isAdmin ? currentUser.nip : currentUser.nim}</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="box">
+                    <div class="box-head">
+                        <h2>Hak Akses Peran</h2>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr><th>Aksi</th><th>Izin</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Mengajukan &amp; membatalkan peminjaman fasilitas</td><td>${!isAdmin ? '<span class="tag tag-ok">Diizinkan</span>' : '<span class="tag tag-muted">Khusus Mahasiswa</span>'}</td></tr>
+                            <tr><td>Menyetujui atau menolak pengajuan jadwal</td><td>${isAdmin ? '<span class="tag tag-ok">Diizinkan</span>' : '<span class="tag tag-muted">Khusus Admin</span>'}</td></tr>
+                            <tr><td>Mengubah status &amp; data fasilitas kampus</td><td>${isAdmin ? '<span class="tag tag-ok">Diizinkan</span>' : '<span class="tag tag-muted">Khusus Admin</span>'}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        document.getElementById("logoutBtn").addEventListener("click", async () => {
+            try {
+                await fetch("/api/auth/logout.php", { method: "POST" });
+            } catch {}
+            currentUser = null;
+            passwordInput.value = "";
+            showError("");
+            workspaceView.classList.add("hidden");
+            userHeaderMeta.classList.add("hidden");
+            guestHeaderMeta.classList.remove("hidden");
+            loginView.classList.remove("hidden");
+            toast("Anda telah keluar.");
+        });
+    </script>
+</body>
+</html>

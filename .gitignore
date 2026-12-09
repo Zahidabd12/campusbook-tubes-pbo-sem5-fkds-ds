@@ -1,0 +1,19 @@
+# Build & compiled outputs
+build/
+target/
+tools/
+*.class
+*.jar
+
+# Environment & local secrets
+.env
+.env.*
+*.key
+*.pem
+
+# IDE & OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
