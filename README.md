@@ -31,15 +31,35 @@ Bagian pengerjaan **Zahid Abdullah Nur Mukhlihsin** untuk Tugas Besar Pemrograma
 
 ## Cara Menjalankan
 
-### 1. Menjalankan Pengujian Otomatis (Tanpa Maven/Library Eksternal)
+### 1. Tampilan Web (paling cepat)
 ```powershell
-New-Item -ItemType Directory -Force -Path build/classes | Out-Null
-javac -d build/classes src/main/java/com/campusbook/model/*.java src/main/java/com/campusbook/service/*.java src/main/java/com/campusbook/ui/LoginController.java src/test/java/com/campusbook/auth/AuthAccessTest.java
-java -cp build/classes com.campusbook.auth.AuthAccessTest
+powershell -ExecutionPolicy Bypass -File .\run-web.ps1
+```
+Lalu buka http://localhost:8000. Struktur web:
+
+- `backend/index.html` — kerangka halaman.
+- `backend/assets/app.css` — gaya tampilan.
+- `backend/assets/app.js` — login, routing per peran, jadwal ruang, pengajuan, antrean admin, dan kelola fasilitas.
+
+Fitur utama:
+
+- **Login**: validasi per kolom, peringatan Caps Lock, tampilkan/sembunyikan kata sandi, ingat email, sesi bertahan saat halaman di-refresh.
+- **Mahasiswa**: jadwal ruang berbentuk timeline per hari, klik jam kosong untuk mengajukan, cek bentrok jadwal & kapasitas secara langsung, riwayat pengajuan dengan filter status, pembatalan dengan konfirmasi.
+- **Admin**: antrean persetujuan (urut jadwal terdekat, penanda bentrok), tolak dengan alasan, kelola ruang (cari, aktif/nonaktif, tambah/ubah).
+- Menu & URL dijaga sesuai peran (mis. mahasiswa yang membuka `#/antrean` dialihkan).
+
+> Data peminjaman di tampilan web adalah data demo yang disimpan di `localStorage` browser. Gunakan menu **Reset data demo** untuk mengembalikannya.
+
+### 2. Menjalankan Pengujian Otomatis (Tanpa Maven/Library Eksternal)
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-tests.ps1
 ```
 
-### 2. Menjalankan Layar Login JavaFX
-Menggunakan Maven (IntelliJ IDEA / NetBeans / VS Code):
+### 3. Menjalankan Layar Login JavaFX
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-ui.ps1
+```
+Atau dengan Maven (IntelliJ IDEA / NetBeans / VS Code):
 ```powershell
 mvn javafx:run
 ```
@@ -49,10 +69,8 @@ javac --module-path "PATH_KE_JAVAFX_SDK/lib" --add-modules javafx.controls,javaf
 java --module-path "PATH_KE_JAVAFX_SDK/lib" --add-modules javafx.controls,javafx.fxml -cp build/classes com.campusbook.ui.LoginApp
 ```
 
-### 3. Menjalankan Backend PHP REST API (Integrasi MySQL)
+### 4. Backend PHP REST API (Integrasi MySQL)
 1. Import `database/users.sql` ke MySQL (phpMyAdmin / CLI).
-2. Jalankan server PHP bawaan dari folder `backend/`:
-   ```powershell
-   php -S localhost:8000 -t backend
-   ```
-3. Centang opsi **Gunakan Backend PHP API** di layar login JavaFX, atau uji langsung dengan Postman ke `POST http://localhost:8000/api/auth/login.php`.
+2. Jalankan server PHP: `php -S localhost:8000 -t backend`.
+3. Endpoint `POST /api/auth/login.php` memakai tabel `users` di MySQL. Jika MySQL belum aktif, endpoint otomatis memakai akun demo sehingga login tetap bisa diuji.
+4. Di JavaFX, centang **Gunakan Backend PHP API** untuk login lewat server.
