@@ -1,0 +1,432 @@
+{
+  "info": {
+    "_postman_id": "9f2a4c7e-6e11-4f88-9b7a-21c5campusbook",
+    "name": "CampusBook — PHP REST API (Riwayat, Laporan & Integrasi)",
+    "description": "Koleksi Postman untuk menguji integrasi backend PHP REST API CampusBook: Health Check, Autentikasi, Riwayat Peminjaman, dan Ringkasan Laporan.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "item": [
+        {
+          "name": "GET Health Status (PHP & MySQL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Body success true dan status ok', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/health.php",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health.php"]
+            },
+            "description": "Memeriksa status runtime PHP dan koneksi database MySQL (atau mode demo-fallback)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Autentikasi",
+      "item": [
+        {
+          "name": "POST Login Mahasiswa Demo (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Login mahasiswa sukses', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.user.role).to.eql('STUDENT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"zahid@campusbook.ac.id\",\n  \"password\": \"student123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login.php",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login.php"]
+            }
+          }
+        },
+        {
+          "name": "POST Login Admin Demo (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Login admin sukses', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.user.role).to.eql('ADMIN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@campusbook.ac.id\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login.php",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login.php"]
+            }
+          }
+        },
+        {
+          "name": "POST Login Password Salah (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Respons success false', function () {",
+                  "    pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"zahid@campusbook.ac.id\",\n  \"password\": \"salah123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login.php",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login.php"]
+            }
+          }
+        },
+        {
+          "name": "POST Logout (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout.php",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "logout.php"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Riwayat Peminjaman",
+      "item": [
+        {
+          "name": "GET Semua Riwayat Peminjaman (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Mengembalikan daftar bookings', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.bookings).to.be.an('array');",
+                  "    pm.expect(json.data.total).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/history.php",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "bookings", "history.php"]
+            }
+          }
+        },
+        {
+          "name": "GET Riwayat per Mahasiswa (student_id=1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Semua item milik student_id 1 dan menyertakan fasilitas', function () {",
+                  "    var items = pm.response.json().data.bookings;",
+                  "    pm.expect(items.length).to.be.above(0);",
+                  "    items.forEach(function (item) {",
+                  "        pm.expect(item.student_id).to.eql(1);",
+                  "        pm.expect(item.facility_name).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/history.php?student_id=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "bookings", "history.php"],
+              "query": [
+                { "key": "student_id", "value": "1" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Riwayat Filter Status REJECTED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Semua item berstatus REJECTED dengan rejection_reason', function () {",
+                  "    var items = pm.response.json().data.bookings;",
+                  "    pm.expect(items.length).to.be.above(0);",
+                  "    items.forEach(function (item) {",
+                  "        pm.expect(item.status).to.eql('REJECTED');",
+                  "        pm.expect(item.rejection_reason).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/history.php?status=REJECTED",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "bookings", "history.php"],
+              "query": [
+                { "key": "status", "value": "REJECTED" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Riwayat Filter Kombinasi (student_id=1 & status=APPROVED)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/history.php?student_id=1&status=APPROVED",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "bookings", "history.php"],
+              "query": [
+                { "key": "student_id", "value": "1" },
+                { "key": "status", "value": "APPROVED" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Riwayat Parameter Status Invalid (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Respons success false', function () {",
+                  "    pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/history.php?status=TIDAK_VALID",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "bookings", "history.php"],
+              "query": [
+                { "key": "status", "value": "TIDAK_VALID" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Laporan Ringkasan",
+      "item": [
+        {
+          "name": "GET Ringkasan Status sebagai ADMIN (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Memuat 4 status dan total konsisten', function () {",
+                  "    var data = pm.response.json().data;",
+                  "    var s = data.by_status;",
+                  "    pm.expect(s).to.have.all.keys('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED');",
+                  "    pm.expect(s.PENDING + s.APPROVED + s.REJECTED + s.CANCELLED).to.eql(data.total);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-User-Role", "value": "ADMIN" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/summary.php",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "summary.php"]
+            },
+            "description": "Catatan: header X-User-Role adalah penyederhanaan otorisasi sementara karena modul autentikasi belum menerbitkan token/sesi."
+          }
+        },
+        {
+          "name": "GET Ringkasan Status sebagai STUDENT (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Respons success false', function () {",
+                  "    pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-User-Role", "value": "STUDENT" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/summary.php",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "summary.php"]
+            }
+          }
+        },
+        {
+          "name": "GET Ringkasan Status Tanpa Header Role (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status HTTP 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Respons success false', function () {",
+                  "    pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/summary.php",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "summary.php"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

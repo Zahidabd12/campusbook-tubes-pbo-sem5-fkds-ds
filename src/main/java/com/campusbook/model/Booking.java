@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
  */
 public class Booking {
     private int id;
+    private int studentId;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private BookingStatus status;
@@ -17,6 +18,7 @@ public class Booking {
 
     public Booking(int id, LocalDateTime startTime, LocalDateTime endTime) {
         this.id = id;
+        this.studentId = 0;
         this.startTime = startTime;
         this.endTime = endTime;
         this.status = BookingStatus.PENDING;
@@ -26,6 +28,41 @@ public class Booking {
     public Booking(int id, Facility facility, LocalDateTime startTime, LocalDateTime endTime) {
         this(id, startTime, endTime);
         this.facility = facility;
+    }
+
+    /**
+     * Constructor tambahan (additif) yang menyertakan referensi studentId sesuai tabel bookings.
+     *
+     * @param id        ID peminjaman
+     * @param studentId ID mahasiswa peminjam
+     * @param facility  fasilitas yang dipinjam
+     * @param startTime waktu mulai peminjaman
+     * @param endTime   waktu selesai peminjaman
+     */
+    public Booking(int id, int studentId, Facility facility, LocalDateTime startTime, LocalDateTime endTime) {
+        this(id, facility, startTime, endTime);
+        this.studentId = studentId;
+    }
+
+    /**
+     * Constructor tambahan (additif) lengkap termasuk status dan alasan penolakan,
+     * digunakan saat rekonstruksi data dari repository atau respons JSON API.
+     *
+     * @param id              ID peminjaman
+     * @param studentId       ID mahasiswa peminjam
+     * @param facility        fasilitas yang dipinjam
+     * @param startTime       waktu mulai peminjaman
+     * @param endTime         waktu selesai peminjaman
+     * @param status          status peminjaman
+     * @param rejectionReason alasan penolakan (kosong jika tidak ditolak)
+     */
+    public Booking(int id, int studentId, Facility facility, LocalDateTime startTime,
+                   LocalDateTime endTime, BookingStatus status, String rejectionReason) {
+        this(id, studentId, facility, startTime, endTime);
+        if (status != null) {
+            this.status = status;
+        }
+        this.rejectionReason = (rejectionReason != null) ? rejectionReason : "";
     }
 
     public void submit() {
@@ -54,12 +91,32 @@ public class Booking {
         return id;
     }
 
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public int getStudentId() {
+        return studentId;
+    }
+
+    public void setStudentId(int studentId) {
+        this.studentId = studentId;
+    }
+
     public LocalDateTime getStartTime() {
         return startTime;
     }
 
+    public void setStartTime(LocalDateTime startTime) {
+        this.startTime = startTime;
+    }
+
     public LocalDateTime getEndTime() {
         return endTime;
+    }
+
+    public void setEndTime(LocalDateTime endTime) {
+        this.endTime = endTime;
     }
 
     public BookingStatus getStatus() {
@@ -71,10 +128,14 @@ public class Booking {
     }
 
     public void setRejectionReason(String rejectionReason) {
-        this.rejectionReason = rejectionReason;
+        this.rejectionReason = (rejectionReason != null) ? rejectionReason : "";
     }
 
     public Facility getFacility() {
         return facility;
+    }
+
+    public void setFacility(Facility facility) {
+        this.facility = facility;
     }
 }

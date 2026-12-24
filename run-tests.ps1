@@ -28,7 +28,8 @@ $sources = @(
     "src/main/java/com/campusbook/model/*.java",
     "src/main/java/com/campusbook/service/*.java",
     "src/main/java/com/campusbook/ui/LoginController.java",
-    "src/test/java/com/campusbook/auth/AuthAccessTest.java"
+    "src/test/java/com/campusbook/auth/AuthAccessTest.java",
+    "src/test/java/com/campusbook/report/ReportIntegrationTest.java"
 )
 
 Write-Host "Mengompilasi proyek..." -ForegroundColor Cyan
@@ -43,4 +44,11 @@ java -cp "build/classes;$gsonJar" com.campusbook.auth.AuthAccessTest
 
 if ($LASTEXITCODE -ne 0) {
     throw "Pengujian gagal."
+}
+
+Write-Host "`nMenjalankan pengujian riwayat, laporan, dan integrasi..." -ForegroundColor Cyan
+java -cp "build/classes;$gsonJar" com.campusbook.report.ReportIntegrationTest
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Pengujian riwayat, laporan, dan integrasi gagal."
 }
