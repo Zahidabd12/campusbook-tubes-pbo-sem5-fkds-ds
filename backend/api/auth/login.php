@@ -63,6 +63,15 @@ $fallbackUsers = [
         'role' => 'ADMIN',
         'nim' => '',
         'nip' => '198501012010011001'
+    ],
+    'dosen@campusbook.ac.id' => [
+        'id' => 5,
+        'name' => 'Dr. Adi Budi Kusuma (ABK)',
+        'email' => 'dosen@campusbook.ac.id',
+        'password_hash' => hash('sha256', 'dosen123'),
+        'role' => 'LECTURER',
+        'nim' => '',
+        'nip' => '198204152008011002'
     ]
 ];
 

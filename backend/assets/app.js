@@ -13,22 +13,28 @@
     // ---------------------------------------------------------
     // Konstanta
     // ---------------------------------------------------------
-    const STORE_KEY = 'campusbook.demo.v4';
+    const STORE_KEY = 'campusbook.demo.v6';
     const SESSION_KEY = 'campusbook.session';
     const REMEMBER_KEY = 'campusbook.rememberEmail';
 
-    const OPEN_HOUR = 7;
-    const CLOSE_HOUR = 21;
+    const OPEN_HOUR = 6;
+    const CLOSE_HOUR = 22;
     const SPAN = CLOSE_HOUR - OPEN_HOUR;
     const MAX_HOURS = 4;
 
     const DEMO_USERS = [
         { id: 1, name: 'Zahid Abdullah Nur Mukhlihsin', email: 'zahid@campusbook.ac.id', password: 'student123', role: 'STUDENT', nim: '230101001', nip: '' },
+        { id: 5, name: 'Dr. Adi Budi Kusuma (ABK)', email: 'dosen@campusbook.ac.id', password: 'dosen123', role: 'LECTURER', nim: '', nip: '198204152008011002' },
         { id: 2, name: 'Admin Kampus', email: 'admin@campusbook.ac.id', password: 'admin123', role: 'ADMIN', nim: '', nip: '198501012010011001' }
     ];
 
     const VIEWS = {
         STUDENT: [
+            { id: 'jadwal', label: 'Jadwal' },
+            { id: 'pengajuan', label: 'Pengajuan saya' },
+            { id: 'akun', label: 'Akun', hidden: true }
+        ],
+        LECTURER: [
             { id: 'jadwal', label: 'Jadwal' },
             { id: 'pengajuan', label: 'Pengajuan saya' },
             { id: 'akun', label: 'Akun', hidden: true }
@@ -61,9 +67,17 @@
         left: svg('<path d="m15 18-6-6 6-6"/>'),
         right: svg('<path d="m9 18 6-6-6-6"/>'),
         close: svg('<path d="M18 6 6 18M6 6l12 12"/>', 18),
-        down: svg('<path d="m6 9 6 6 6-6"/>', 14)
+        down: svg('<path d="m6 9 6 6 6-6"/>', 14),
+        grid: svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>', 15),
+        timeline: svg('<path d="M3 6h18M3 12h12M3 18h16"/>', 15),
+        calendar: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', 16),
+        inbox: svg('<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>', 16),
+        building: svg('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>', 16),
+        list: svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', 16),
+        menu: svg('<path d="M3 12h18M3 6h18M3 18h18"/>', 18)
     };
-    const MARK = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 9h19M8 2.5v3M16 2.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="6" y="12" width="7" height="5" rx="1" fill="currentColor"/></svg>`;
+    const MARK = `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 9h19M8 2.5v3M16 2.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="6" y="12" width="7" height="5" rx="1" fill="currentColor"/></svg>`;
+    const BRAND_LOCKUP = `<span class="brand-mark">${MARK}</span><span class="brand-meta"><strong>CampusBook</strong><span>Tel-U Surabaya</span></span>`;
 
     // ---------------------------------------------------------
     // Utilitas
@@ -80,7 +94,12 @@
     const parseDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
     const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
     const todayISO = () => isoDate(new Date());
-    const hourLabel = (h) => `${pad(h)}.00`;
+    const hourLabel = (h) => {
+        const whole = Math.floor(h);
+        const mins = Math.round((h - whole) * 60);
+        return `${pad(whole)}.${pad(mins)}`;
+    };
+    const formatDur = (h) => Number.isInteger(h) ? `${h} jam` : `${String(h).replace('.', ',')} jam`;
     const timeRange = (b) => `${hourLabel(b.start)}–${hourLabel(b.end)}`;
 
     function dateLong(s) {
@@ -181,23 +200,25 @@
                 { id: 110, name: 'CERGEST Lab', code: 'C-LAB-107', building: 'Gedung C SBS Lt. 1', type: 'Laboratorium', capacity: 32, active: true, note: '' },
                 { id: 111, name: 'Student Lounge 1', code: 'C-STL-01', building: 'Gedung C SBS Lt. 2', type: 'Co-Working Space', capacity: 30, active: true, note: '' },
                 { id: 112, name: 'Student Lounge 2', code: 'C-STL-02', building: 'Gedung C SBS Lt. 2', type: 'Co-Working Space', capacity: 30, active: true, note: '' },
-                { id: 113, name: 'COS(P) Lab', code: 'C-LAB-201', building: 'Gedung C SBS Lt. 2', type: 'Laboratorium', capacity: 36, active: true, note: '' },
+                { id: 113, name: 'COS(PI) Lab', code: 'C-LAB-201', building: 'Gedung C SBS Lt. 2', type: 'Laboratorium', capacity: 36, active: true, note: '' },
                 { id: 114, name: 'BEE Lab', code: 'C-LAB-203', building: 'Gedung C SBS Lt. 2', type: 'Laboratorium', capacity: 36, active: true, note: '' },
                 { id: 115, name: 'MOSHEL Lab', code: 'C-LAB-204', building: 'Gedung C SBS Lt. 2', type: 'Laboratorium', capacity: 36, active: true, note: '' },
-                { id: 116, name: 'TOON Lab', code: 'C-LAB-205', building: 'Gedung C SBS Lt. 2', type: 'Laboratorium', capacity: 36, active: true, note: '' },
+                { id: 116, name: 'TCON Lab', code: 'C-LAB-205', building: 'Gedung C SBS Lt. 2', type: 'Laboratorium', capacity: 36, active: true, note: '' },
                 { id: 117, name: 'ENI Lab', code: 'C-LAB-301', building: 'Gedung C SBS Lt. 3', type: 'Laboratorium', capacity: 36, active: true, note: '' },
                 { id: 118, name: 'BEST Lab', code: 'C-LAB-303', building: 'Gedung C SBS Lt. 3', type: 'Laboratorium', capacity: 36, active: true, note: '' },
                 { id: 119, name: 'SE Lab', code: 'C-LAB-304', building: 'Gedung C SBS Lt. 3', type: 'Laboratorium', capacity: 40, active: true, note: '' },
                 { id: 120, name: 'INTEREST Lab', code: 'C-LAB-305', building: 'Gedung C SBS Lt. 3', type: 'Laboratorium', capacity: 36, active: true, note: '' },
                 { id: 121, name: 'SCOUT Lab', code: 'C-LAB-306', building: 'Gedung C SBS Lt. 3', type: 'Laboratorium', capacity: 36, active: true, note: '' },
                 { id: 122, name: 'APDEV Lab', code: 'C-LAB-401', building: 'Gedung C SBS Lt. 4', type: 'Laboratorium', capacity: 40, active: true, note: '' },
-                { id: 123, name: 'CYCLO Lab', code: 'C-LAB-403', building: 'Gedung C SBS Lt. 4', type: 'Laboratorium', capacity: 36, active: true, note: '' },
+                { id: 123, name: 'CYCLD Lab', code: 'C-LAB-403', building: 'Gedung C SBS Lt. 4', type: 'Laboratorium', capacity: 36, active: true, note: '' },
                 { id: 124, name: 'SWENG Lab', code: 'C-LAB-404', building: 'Gedung C SBS Lt. 4', type: 'Laboratorium', capacity: 40, active: true, note: '' },
                 { id: 125, name: 'C-PROG Lab', code: 'C-LAB-405', building: 'Gedung C SBS Lt. 4', type: 'Laboratorium', capacity: 40, active: true, note: '' },
                 { id: 126, name: 'Digital Lab', code: 'C-LAB-501', building: 'Gedung C SBS Lt. 5', type: 'Laboratorium', capacity: 40, active: true, note: '' },
-                { id: 127, name: 'Data Lab', code: 'C-LAB-503', building: 'Gedung C SBS Lt. 5', type: 'Laboratorium', capacity: 40, active: true, note: '' },
+                { id: 127, name: 'DATAI Lab', code: 'C-LAB-503', building: 'Gedung C SBS Lt. 5', type: 'Laboratorium', capacity: 40, active: true, note: '' },
                 { id: 128, name: 'QBI Lab', code: 'C-LAB-504', building: 'Gedung C SBS Lt. 5', type: 'Laboratorium', capacity: 36, active: true, note: '' },
                 { id: 129, name: 'GIM Lab', code: 'C-LAB-505', building: 'Gedung C SBS Lt. 5', type: 'Laboratorium', capacity: 36, active: false, note: 'Pembaruan workstation & perangkat' },
+                { id: 130, name: 'CAM Lab', code: 'C-LAB-CAM', building: 'Gedung C SBS Lt. 2', type: 'Laboratorium', capacity: 36, active: true, note: '' },
+                { id: 131, name: 'MANSYS Lab', code: 'C-LAB-MANSYS', building: 'Gedung C SBS Lt. 3', type: 'Laboratorium', capacity: 36, active: true, note: '' },
 
                 // Ruang Kelas Gedung B
                 { id: 201, name: 'Ruang Kelas B-CLS-101', code: 'B-CLS-101', building: 'Gedung B', type: 'Ruang Kelas', capacity: 40, active: true, note: '' },
@@ -256,7 +277,7 @@
                 { id: 38, name: 'Ruang Kelas (A-1.03)', code: 'A-1.03', building: 'Gedung A Lt. 2', type: 'Ruang Kelas', capacity: 40, active: true, note: '' },
                 { id: 39, name: 'Ruang Kelas (A-1.04)', code: 'A-1.04', building: 'Gedung A Lt. 2', type: 'Ruang Kelas', capacity: 40, active: true, note: '' },
                 { id: 12, name: 'Ruang Kelas (2.35)', code: '2.35', building: 'Gedung A Lt. 2', type: 'Ruang Kelas', capacity: 40, active: true, note: '' },
-                { id: 11, name: 'Ruang Kelas (2.36)', code: '2.36', building: 'Gedung A Lt. 2', type: 'Ruang Kelas', capacity: 40, active: false, note: 'Perawatan proyektor & AC' },
+                { id: 11, name: 'Ruang Kelas (2.36)', code: '2.36', building: 'Gedung A Lt. 2', type: 'Ruang Kelas', capacity: 40, active: true, note: '' },
                 { id: 41, name: 'Ruang Kelas (2.37)', code: '2.37', building: 'Gedung A Lt. 2', type: 'Ruang Kelas', capacity: 40, active: true, note: '' }
             ],
             bookings: [
@@ -305,8 +326,11 @@
         data: loadData(),
         session: loadSession(),
         facilitiesRemote: false,
+        bookingsApiSource: 'Menghubungkan…',
+        reportSummary: null,
         view: null,
         scheduleDate: todayISO(),
+        scheduleMode: 'cards',
         scheduleQuery: '',
         scheduleBuilding: 'ALL',
         scheduleFloor: 'ALL',
@@ -324,6 +348,9 @@
 
     const me = () => state.session.user;
     const isAdmin = () => !!state.session && state.session.user.role === 'ADMIN';
+    const isLecturer = () => !!state.session && state.session.user.role === 'LECTURER';
+    const isStudent = () => !!state.session && state.session.user.role === 'STUDENT';
+    const roleLabel = (role) => role === 'ADMIN' ? 'Admin' : role === 'LECTURER' ? 'Dosen' : 'Mahasiswa';
     const facilityById = (id) => state.data.facilities.find((f) => f.id === id);
     const bookingById = (id) => state.data.bookings.find((b) => b.id === id);
     const isLive = (b) => b.status === 'PENDING' || b.status === 'APPROVED';
@@ -331,6 +358,45 @@
 
     function conflictsFor(candidate, statuses = ['PENDING', 'APPROVED']) {
         return state.data.bookings.filter((b) => b.id !== candidate.id && statuses.includes(b.status) && overlaps(b, candidate));
+    }
+
+    // Jadwal Mata Kuliah Sirama (Telkom University Surabaya)
+    const COURSES = Array.isArray(window.CAMPUSBOOK_COURSES) ? window.CAMPUSBOOK_COURSES : [];
+
+    function coursesForRoomOnDate(roomCode, dateStr) {
+        if (!roomCode || !dateStr) return [];
+        const dow = parseDate(dateStr).getDay();
+        return COURSES
+            .filter((c) => c[0] === roomCode && c[1] === dow)
+            .map((c, idx) => ({
+                id: `c-${roomCode}-${dow}-${idx}`,
+                roomCode: c[0],
+                day: c[1],
+                start: c[2],
+                end: c[3],
+                name: c[4],
+                rombel: c[5],
+                dosen: c[6]
+            }))
+            .sort((a, b) => a.start - b.start || a.end - b.end);
+    }
+
+    function lastCourseEnd(roomCode, dateStr) {
+        const list = coursesForRoomOnDate(roomCode, dateStr);
+        return list.length ? Math.max(...list.map((c) => c.end)) : null;
+    }
+
+    function liveCourseNow(roomCode, dateStr) {
+        if (dateStr !== todayISO()) return null;
+        const now = new Date();
+        const nowH = now.getHours() + now.getMinutes() / 60;
+        return coursesForRoomOnDate(roomCode, dateStr).find((c) => nowH >= c.start && nowH < c.end) || null;
+    }
+
+    function courseConflictsFor(facilityId, dateStr, start, end) {
+        const f = facilityById(facilityId);
+        if (!f) return [];
+        return coursesForRoomOnDate(f.code, dateStr).filter((c) => c.start < end && start < c.end);
     }
 
     const nextId = (list, min) => Math.max(min, ...list.map((x) => x.id)) + 1;
@@ -417,6 +483,81 @@
             state.facilitiesRemote = false;
             return false;
         }
+    }
+
+    function toSqlDateTime(dateStr, hourVal) {
+        const whole = Math.floor(hourVal);
+        const mins = Math.round((hourVal - whole) * 60);
+        return `${dateStr} ${pad(whole)}:${pad(mins)}:00`;
+    }
+
+    async function syncBookingsFromApi() {
+        try {
+            const res = await fetch('api/bookings/history.php');
+            const type = res.headers.get('content-type') || '';
+            if (!res.ok || !type.includes('application/json')) {
+                state.bookingsApiSource = 'Data demo lokal';
+                return false;
+            }
+            const json = await res.json();
+            if (json.success && json.data) {
+                state.bookingsApiSource = json.data.source === 'mysql'
+                    ? 'Server PHP · MySQL (history.php)'
+                    : 'Server PHP · REST API (history.php)';
+            }
+            if (isAdmin()) {
+                const sumRes = await fetch('api/reports/summary.php', {
+                    headers: { 'X-User-Role': 'ADMIN' }
+                });
+                if (sumRes.ok) {
+                    const sumJson = await sumRes.json();
+                    if (sumJson.success && sumJson.data) {
+                        state.reportSummary = sumJson.data;
+                    }
+                }
+            }
+            if (state.session && $('#page') && (state.view === 'akun' || state.view === 'antrean')) {
+                renderPage();
+            }
+            return true;
+        } catch {
+            state.bookingsApiSource = 'Mode offline · localStorage';
+            return false;
+        }
+    }
+
+    async function persistBookingCreateApi(booking) {
+        try {
+            await fetch('api/bookings/index.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-User-Role': me().role },
+                body: JSON.stringify({
+                    id: booking.id,
+                    student_id: me().id || 1,
+                    facility_id: booking.facilityId,
+                    start_time: toSqlDateTime(booking.date, booking.start),
+                    end_time: toSqlDateTime(booking.date, booking.end),
+                    purpose: booking.purpose,
+                    is_makeup_class: !!booking.isMakeupClass
+                })
+            });
+            syncBookingsFromApi();
+        } catch { /* fallback lokal sudah tersimpan */ }
+    }
+
+    async function persistBookingStatusApi(bookingId, status, reason = '') {
+        try {
+            await fetch(`api/bookings/index.php?id=${bookingId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-User-Role': me().role },
+                body: JSON.stringify({
+                    id: bookingId,
+                    status,
+                    rejection_reason: reason
+                })
+            });
+            syncBookingsFromApi();
+        } catch { /* fallback lokal sudah tersimpan */ }
     }
 
     function statusTag(status) {
@@ -620,7 +761,7 @@
         let view = currentRoute();
         if (!allowedViews().includes(view)) {
             if (ALL_VIEWS.includes(view)) {
-                toast(`Halaman itu khusus ${isAdmin() ? 'mahasiswa' : 'admin'}.`);
+                toast('Halaman itu tidak tersedia untuk peranmu.');
             }
             view = defaultView();
             history.replaceState(null, '', `#/${view}`);
@@ -642,58 +783,71 @@
 
         app.innerHTML = `
             <div class="login">
-                <header class="login-top">
-                    <span class="brand">${MARK}<span>CampusBook</span></span>
-                    <span class="muted small">Layanan Sarana &amp; Prasarana Kampus</span>
-                </header>
+                <aside class="login-side">
+                    <span class="brand">${BRAND_LOCKUP}</span>
 
-                <main class="login-main">
-                    <form class="login-form" id="loginForm" novalidate>
-                        <h1>Masuk</h1>
-                        <p class="lede">Pinjam ruang kelas, laboratorium, dan aula tanpa perlu datang ke bagian umum.</p>
+                    <div class="login-hero">
+                        <span class="kicker">Layanan Sarana &amp; Prasarana</span>
+                        <h1>Peminjaman ruang &amp; laboratorium kampus dalam satu tempat.</h1>
+                        <p>Cek ketersediaan ruang kelas, laboratorium Gedung C SBS, ruang rapat, hingga Aula G.21 dan ajukan jadwal tanpa bentrok.</p>
+                    </div>
 
-                        <div class="form-alert" id="loginAlert" role="alert" hidden></div>
+                    <div class="login-buildings">
+                        <div class="bldg-chip"><strong>Gedung A</strong><span>Aula, Kelas &amp; Rapat</span></div>
+                        <div class="bldg-chip"><strong>Gedung B</strong><span>Kelas &amp; Inkubasi</span></div>
+                        <div class="bldg-chip"><strong>Gedung C SBS</strong><span>Lab Lantai 1–5</span></div>
+                    </div>
+                </aside>
 
-                        <div class="field">
-                            <label for="lgEmail">Email kampus</label>
-                            <input id="lgEmail" class="input" type="email" autocomplete="username" placeholder="nama@campusbook.ac.id" value="${esc(remembered)}">
-                            <small class="field-err" id="lgEmailErr"></small>
-                        </div>
+                <div class="login-right">
+                    <div class="login-main">
+                        <form class="login-form" id="loginForm" novalidate>
+                            <h2>Masuk ke CampusBook</h2>
+                            <p class="lede">Gunakan akun mahasiswa, dosen, atau admin sarana prasarana.</p>
 
-                        <div class="field">
-                            <label for="lgPass">Kata sandi</label>
-                            <div class="pw-wrap">
-                                <input id="lgPass" class="input" type="password" autocomplete="current-password">
-                                <button type="button" class="pw-toggle" id="lgToggle">Tampilkan</button>
+                            <div class="form-alert" id="loginAlert" role="alert" hidden></div>
+
+                            <div class="field">
+                                <label for="lgEmail">Email kampus</label>
+                                <input id="lgEmail" class="input" type="email" autocomplete="username" placeholder="nama@campusbook.ac.id" value="${esc(remembered)}">
+                                <small class="field-err" id="lgEmailErr"></small>
                             </div>
-                            <small class="caps" id="lgCaps" hidden>Caps Lock sedang aktif</small>
-                            <small class="field-err" id="lgPassErr"></small>
-                        </div>
 
-                        <label class="check"><input type="checkbox" id="lgRemember" ${remembered ? 'checked' : ''}> Ingat email di perangkat ini</label>
-
-                        <button class="btn btn-primary btn-block" type="submit" id="lgSubmit">Masuk</button>
-
-                        <details class="demo">
-                            <summary>Akun untuk pengujian</summary>
-                            <div class="demo-list">
-                                ${DEMO_USERS.map((u) => `
-                                    <div class="demo-row">
-                                        <div>
-                                            <strong>${u.role === 'ADMIN' ? 'Admin' : 'Mahasiswa'}</strong>
-                                            <code>${u.email} · ${u.password}</code>
-                                        </div>
-                                        <button type="button" class="btn btn-sm" data-demo="${u.email}">Pakai</button>
-                                    </div>`).join('')}
+                            <div class="field">
+                                <label for="lgPass">Kata sandi</label>
+                                <div class="pw-wrap">
+                                    <input id="lgPass" class="input" type="password" autocomplete="current-password">
+                                    <button type="button" class="pw-toggle" id="lgToggle">Tampilkan</button>
+                                </div>
+                                <small class="caps" id="lgCaps" hidden>Caps Lock sedang aktif</small>
+                                <small class="field-err" id="lgPassErr"></small>
                             </div>
-                        </details>
-                    </form>
-                </main>
 
-                <footer class="login-foot">
-                    <span>&copy; 2026 CampusBook</span>
-                    <span>Tugas Besar Pemrograman Berbasis Objek</span>
-                </footer>
+                            <label class="check"><input type="checkbox" id="lgRemember" ${remembered ? 'checked' : ''}> Ingat email di perangkat ini</label>
+
+                            <button class="btn btn-primary btn-block" type="submit" id="lgSubmit">Masuk</button>
+
+                            <details class="demo">
+                                <summary>Akun untuk pengujian</summary>
+                                <div class="demo-list">
+                                    ${DEMO_USERS.map((u) => `
+                                        <div class="demo-row">
+                                            <div>
+                                                <strong>${roleLabel(u.role)}</strong>
+                                                <code>${u.email} · ${u.password}</code>
+                                            </div>
+                                            <button type="button" class="btn btn-sm" data-demo="${u.email}">Pakai</button>
+                                        </div>`).join('')}
+                                </div>
+                            </details>
+                        </form>
+                    </div>
+
+                    <footer class="login-foot">
+                        <span>&copy; 2026 CampusBook · Telkom University Surabaya</span>
+                        <span>Tugas Besar PBO</span>
+                    </footer>
+                </div>
             </div>`;
 
         const form = $('#loginForm');
@@ -787,62 +941,103 @@
         const u = me();
         const admin = isAdmin();
         const nav = VIEWS[u.role].filter((v) => !v.hidden);
+        const navIcons = { jadwal: ICON.calendar, pengajuan: ICON.list, antrean: ICON.inbox, fasilitas: ICON.building };
 
         app.innerHTML = `
-            <header class="topbar">
-                <div class="topbar-inner">
-                    <a class="brand" href="#/${defaultView()}">${MARK}<span class="brand-text">CampusBook</span></a>
-                    <nav class="mainnav" aria-label="Menu utama">
-                        ${nav.map((v) => `
-                            <a href="#/${v.id}" data-view="${v.id}">${v.label}${v.id === 'antrean' ? '<span class="count" id="queueCount" hidden></span>' : ''}</a>`).join('')}
-                    </nav>
-                    <div class="usermenu">
-                        <button type="button" class="user-btn" id="userBtn" aria-haspopup="menu" aria-expanded="false">
-                            <span class="avatar ${admin ? 'admin' : ''}">${esc(initials(u.name))}</span>
-                            <span class="user-btn-name">${esc(firstName(u.name))}</span>
-                            ${ICON.down}
-                        </button>
-                        <div class="menu" id="userMenu" role="menu" hidden>
-                            <div class="menu-head">
+            <div class="shell">
+                <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+                    <div class="side-brand">
+                        <a class="brand" href="#/${defaultView()}">${BRAND_LOCKUP}</a>
+                    </div>
+
+                    <div class="side-section">
+                        <div class="side-label">Menu</div>
+                        <nav class="side-nav">
+                            ${nav.map((v) => `
+                                <a class="side-link" href="#/${v.id}" data-view="${v.id}">
+                                    ${navIcons[v.id] || ''}
+                                    <span>${v.label}</span>
+                                    ${v.id === 'antrean' ? '<span class="count" id="queueCount" hidden></span>' : ''}
+                                </a>`).join('')}
+                        </nav>
+                    </div>
+
+                    <div class="side-section">
+                        <div class="side-label">Gedung Kampus</div>
+                        <div class="side-nav" id="sideBuildings"></div>
+                    </div>
+
+                    <div class="side-foot">
+                        <a class="side-user" href="#/akun">
+                            <span class="avatar ${admin ? 'admin' : isLecturer() ? 'lecturer' : ''}">${esc(initials(u.name))}</span>
+                            <span class="side-user-info">
                                 <strong>${esc(u.name)}</strong>
-                                <span>${esc(u.email)}</span>
-                                <span>${admin ? `Admin · NIP ${esc(u.nip)}` : `Mahasiswa · NIM ${esc(u.nim)}`}</span>
-                            </div>
-                            <a href="#/akun" role="menuitem">Akun &amp; hak akses</a>
-                            <button type="button" role="menuitem" data-act="reset">Reset data demo</button>
-                            <div class="menu-sep"></div>
-                            <button type="button" role="menuitem" class="menu-danger" data-act="logout">Keluar</button>
+                                <span>${admin ? `Admin · ${esc(u.nip)}` : isLecturer() ? `Dosen · ${esc(u.nip)}` : `Mahasiswa · ${esc(u.nim)}`}</span>
+                            </span>
+                        </a>
+                        <div class="side-foot-actions">
+                            <button type="button" class="btn btn-sm btn-ghost" id="sideReset">Reset</button>
+                            <button type="button" class="btn btn-sm btn-danger-outline" id="sideLogout">Keluar</button>
                         </div>
                     </div>
-                </div>
-            </header>
-            <main class="page" id="page"></main>`;
+                </aside>
 
-        const btn = $('#userBtn');
-        const menu = $('#userMenu');
-        btn.addEventListener('click', (e) => {
+                <div class="main-col">
+                    <header class="mobile-bar">
+                        <button type="button" class="icon-btn" id="mobMenuBtn" aria-label="Buka menu">${ICON.menu}</button>
+                        <a class="brand" href="#/${defaultView()}">${BRAND_LOCKUP}</a>
+                        <a class="avatar ${admin ? 'admin' : isLecturer() ? 'lecturer' : ''}" href="#/akun" style="text-decoration:none">${esc(initials(u.name))}</a>
+                    </header>
+                    <main class="page" id="page"></main>
+                </div>
+            </div>`;
+
+        $('#sideReset').addEventListener('click', resetDemo);
+        $('#sideLogout').addEventListener('click', logout);
+        $('#mobMenuBtn').addEventListener('click', (e) => {
             e.stopPropagation();
-            const willOpen = menu.hidden;
-            menu.hidden = !willOpen;
-            btn.setAttribute('aria-expanded', String(willOpen));
-        });
-        menu.addEventListener('click', (e) => {
-            const act = e.target.closest('[data-act]');
-            if (!act) return;
-            closeMenu();
-            if (act.dataset.act === 'logout') logout();
-            if (act.dataset.act === 'reset') resetDemo();
+            $('#sidebar').classList.toggle('open');
         });
 
         renderPage();
     }
 
+    function renderSidebarBuildings() {
+        const box = $('#sideBuildings');
+        if (!box) return;
+        const groups = buildingOptions();
+        const total = state.data.facilities.length;
+        const isSched = state.view === 'jadwal';
+
+        box.innerHTML = `
+            <button type="button" class="side-link ${isSched && state.scheduleBuilding === 'ALL' ? 'on' : ''}" data-side-bldg="ALL">
+                <span>Semua Gedung</span>
+                <span class="pill-num">${total}</span>
+            </button>
+            ${groups.map((g) => {
+                const cnt = state.data.facilities.filter((f) => parseBuildingGroup(f.building) === g).length;
+                return `
+                    <button type="button" class="side-link ${isSched && state.scheduleBuilding === g ? 'on' : ''}" data-side-bldg="${esc(g)}">
+                        <span>${esc(g)}</span>
+                        <span class="pill-num">${cnt}</span>
+                    </button>`;
+            }).join('')}`;
+
+        $$('[data-side-bldg]', box).forEach((btn) => btn.addEventListener('click', () => {
+            state.scheduleBuilding = btn.dataset.sideBldg;
+            state.scheduleFloor = 'ALL';
+            closeMenu();
+            if (state.view !== 'jadwal') {
+                location.hash = '#/jadwal';
+            } else {
+                renderPage();
+            }
+        }));
+    }
+
     function closeMenu() {
-        const menu = $('#userMenu');
-        if (menu && !menu.hidden) {
-            menu.hidden = true;
-            $('#userBtn').setAttribute('aria-expanded', 'false');
-        }
+        const sb = $('#sidebar');
+        if (sb) sb.classList.remove('open');
     }
 
     function renderPage() {
@@ -850,7 +1045,8 @@
         if (!page) return;
         closeMenu();
 
-        $$('.mainnav a').forEach((a) => a.classList.toggle('on', a.dataset.view === state.view));
+        $$('.side-link[data-view]').forEach((a) => a.classList.toggle('on', a.dataset.view === state.view));
+        renderSidebarBuildings();
 
         const qc = $('#queueCount');
         if (qc) {
@@ -913,40 +1109,77 @@
 
         const row = (f, index) => {
             const fb = dayBookings.filter((b) => b.facilityId === f.id).sort((a, b) => a.start - b.start || a.end - b.end);
+            const fc = coursesForRoomOnDate(f.code, date);
+            const lastEnd = fc.length ? Math.max(...fc.map((c) => c.end)) : null;
 
-            // Susun blok yang saling tumpang-tindih ke lajur berbeda agar tidak saling menutupi.
+            // Gabungkan jadwal kuliah dan peminjaman agar blok yang tumpang-tindih tersusun rapi di lajur berbeda.
+            const combined = [
+                ...fc.map((c) => ({ kind: 'course', item: c, start: c.start, end: c.end, key: c.id })),
+                ...fb.map((b) => ({ kind: 'booking', item: b, start: b.start, end: b.end, key: `b-${b.id}` }))
+            ].sort((a, b) => a.start - b.start || a.end - b.end);
+
             const laneEnds = [];
             const laneOf = new Map();
-            fb.forEach((b) => {
-                let lane = laneEnds.findIndex((end) => end <= b.start);
+            combined.forEach((ev) => {
+                let lane = laneEnds.findIndex((end) => end <= ev.start);
                 if (lane === -1) { lane = laneEnds.length; laneEnds.push(0); }
-                laneEnds[lane] = b.end;
-                laneOf.set(b.id, lane);
+                laneEnds[lane] = ev.end;
+                laneOf.set(ev.key, lane);
             });
             const lanes = Math.max(1, laneEnds.length);
             const canBook = !admin && f.active && date >= today;
+            const student = isStudent();
 
             let slots = '';
             if (canBook) {
                 slots = `<div class="slots">${Array.from({ length: SPAN }, (_, i) => {
                     const h = OPEN_HOUR + i;
-                    const past = date === today && h <= now.getHours();
-                    const taken = fb.some((b) => h >= b.start && h < b.end);
-                    return `<button type="button" class="slot" data-fid="${f.id}" data-hour="${h}" data-label="${hourLabel(h)}" ${past || taken ? 'disabled' : ''} aria-label="Ajukan ${esc(f.name)} pukul ${hourLabel(h)}"></button>`;
+                    const past = date === today && (h + 1) <= nowH;
+                    const takenBooking = fb.some((b) => h < b.end && (h + 1) > b.start);
+                    const fullCourse = fc.some((c) => c.start <= h && c.end >= h + 1);
+                    const lockedForStudent = student && lastEnd !== null && (h + 1) <= lastEnd;
+
+                    // Jika matkul selesai di tengah jam (cth. 16.30), izinkan klik jam 16 dengan start 16.30
+                    let clickStart = h;
+                    if (student && lastEnd !== null && h < lastEnd && lastEnd < h + 1) {
+                        clickStart = lastEnd;
+                    } else if (!student) {
+                        const endingCourse = fc.find((c) => c.end > h && c.end < h + 1);
+                        if (endingCourse) clickStart = endingCourse.end;
+                    }
+                    const overlapsAfterSnap = fc.some((c) => clickStart >= c.start && clickStart < c.end)
+                        || fb.some((b) => clickStart >= b.start && clickStart < b.end);
+                    const disabled = past || takenBooking || fullCourse || lockedForStudent || overlapsAfterSnap || (date === today && clickStart <= nowH);
+                    const titleAttr = lockedForStudent
+                        ? ` title="Mahasiswa hanya dapat meminjam setelah seluruh mata kuliah selesai (${hourLabel(lastEnd)})"`
+                        : '';
+                    return `<button type="button" class="slot${lockedForStudent ? ' slot-locked' : ''}" data-fid="${f.id}" data-hour="${clickStart}" data-label="${hourLabel(clickStart)}" ${disabled ? 'disabled' : ''}${titleAttr} aria-label="Ajukan ${esc(f.name)} pukul ${hourLabel(clickStart)}"></button>`;
                 }).join('')}</div>`;
             }
 
-            const blocks = fb.map((b) => {
+            const blocks = combined.map((ev) => {
+                const lane = laneOf.get(ev.key);
+                const vertical = lanes > 1
+                    ? `;top:calc(6px + (100% - 12px) * ${lane} / ${lanes});bottom:auto;height:calc((100% - 12px) / ${lanes} - 3px)`
+                    : '';
+                const visStart = Math.max(OPEN_HOUR, ev.start);
+                const visEnd = Math.min(CLOSE_HOUR, ev.end);
+                const style = `left:calc(${pct(visStart)}% + 2px);width:calc(${((visEnd - visStart) / SPAN) * 100}% - 4px)${vertical}`;
+
+                if (ev.kind === 'course') {
+                    const c = ev.item;
+                    const isLiveNow = date === today && nowH >= c.start && nowH < c.end;
+                    const cls = `blk-course${isLiveNow ? ' is-live' : ''}${lanes > 1 ? ' stacked' : ''}`;
+                    const tip = `${hourLabel(c.start)}–${hourLabel(c.end)} · Kuliah: ${c.name} (${c.rombel}) · Dosen: ${c.dosen}`;
+                    return `<button type="button" class="blk ${cls}" data-course="${esc(c.id)}" data-fid="${f.id}" style="${style}" title="${esc(tip)}"><b>${isLiveNow ? '<i class="live-dot"></i>' : ''}${hourLabel(c.start)}–${hourLabel(c.end)}</b><span>${esc(c.name)} · ${esc(c.rombel)}</span></button>`;
+                }
+
+                const b = ev.item;
                 const mine = b.email === myEmail;
                 const open = admin || mine;
                 const cls = (mine ? `blk-mine${b.status === 'PENDING' ? ' is-pending' : ''}` : (b.status === 'APPROVED' ? 'blk-approved' : 'blk-pending')) + (lanes > 1 ? ' stacked' : '');
                 const text = open ? esc(b.purpose) : (b.status === 'APPROVED' ? 'Terpakai' : 'Sedang diajukan');
                 const tip = `${timeRange(b)} · ${STATUS_LABEL[b.status]}${open ? ` · ${b.purpose}` : ''}`;
-                const lane = laneOf.get(b.id);
-                const vertical = lanes > 1
-                    ? `;top:calc(6px + (100% - 12px) * ${lane} / ${lanes});bottom:auto;height:calc((100% - 12px) / ${lanes} - 3px)`
-                    : '';
-                const style = `left:calc(${pct(b.start)}% + 2px);width:calc(${((b.end - b.start) / SPAN) * 100}% - 4px)${vertical}`;
                 return open
                     ? `<button type="button" class="blk ${cls}" data-booking="${b.id}" style="${style}" title="${esc(tip)}"><b>${timeRange(b)}</b><span>${text}</span></button>`
                     : `<div class="blk ${cls}" style="${style}" title="${esc(tip)}"><b>${timeRange(b)}</b><span>${text}</span></div>`;
@@ -965,13 +1198,124 @@
                 </div>`;
         };
 
+        const cardItem = (f) => {
+            const fb = dayBookings.filter((b) => b.facilityId === f.id).sort((a, b) => a.start - b.start);
+            const fc = coursesForRoomOnDate(f.code, date);
+            const liveC = liveCourseNow(f.code, date);
+            const lastEnd = fc.length ? Math.max(...fc.map((c) => c.end)) : null;
+            const student = isStudent();
+
+            const segs = Array.from({ length: SPAN }, (_, i) => {
+                if (!f.active) return '<i class="rc-seg off"></i>';
+                const h = OPEN_HOUR + i;
+                const courseHit = fc.find((c) => h < c.end && (h + 1) > c.start);
+                if (courseHit) return `<i class="rc-seg course" title="${hourLabel(courseHit.start)}–${hourLabel(courseHit.end)} Kuliah: ${esc(courseHit.name)} (${esc(courseHit.rombel)})"></i>`;
+                const hit = fb.find((b) => h < b.end && (h + 1) > b.start);
+                if (!hit) return `<i class="rc-seg free" title="${hourLabel(h)} tersedia"></i>`;
+                if (hit.email === myEmail) return `<i class="rc-seg mine" title="${hourLabel(h)} milikmu"></i>`;
+                if (hit.status === 'PENDING') return `<i class="rc-seg pend" title="${hourLabel(h)} menunggu"></i>`;
+                return `<i class="rc-seg used" title="${hourLabel(h)} terpakai"></i>`;
+            }).join('');
+
+            let badge;
+            if (!f.active) {
+                badge = '<span class="rc-badge rc-off">Tidak tersedia</span>';
+            } else if (liveC) {
+                badge = '<span class="rc-badge rc-live"><i></i>LIVE · Kuliah</span>';
+            } else if (fc.length && fb.length) {
+                badge = `<span class="rc-badge rc-course">${fc.length} matkul · ${fb.length} pinjam</span>`;
+            } else if (fc.length) {
+                badge = `<span class="rc-badge rc-course">${fc.length} matkul</span>`;
+            } else if (fb.length) {
+                badge = `<span class="rc-badge rc-busy">${fb.length} jadwal terisi</span>`;
+            } else {
+                badge = '<span class="rc-badge rc-ok">Tersedia</span>';
+            }
+
+            let liveStrip = '';
+            if (f.active && liveC) {
+                liveStrip = `
+                    <div class="rc-live-bar">
+                        <span class="rc-live-label">Dipakai mata kuliah sekarang</span>
+                        <strong>${esc(liveC.name)}</strong>
+                        <span class="num">${esc(liveC.rombel)} · ${hourLabel(liveC.start)}–${hourLabel(liveC.end)} · ${esc(liveC.dosen)}</span>
+                    </div>`;
+            } else if (f.active && fc.length) {
+                const nextOrFirst = (date === today ? fc.find((c) => c.end > nowH) : null) || fc[0];
+                liveStrip = `
+                    <div class="rc-course-strip">
+                        <strong title="${esc(nextOrFirst.name)}">${esc(nextOrFirst.name)}</strong>
+                        <span class="num">${hourLabel(nextOrFirst.start)}–${hourLabel(nextOrFirst.end)} · ${esc(nextOrFirst.rombel)}${fc.length > 1 ? ` · +${fc.length - 1} sesi lain` : ''}</span>
+                    </div>`;
+            }
+
+            let summary;
+            if (!f.active) {
+                summary = esc(f.note || 'Sedang nonaktif');
+            } else if (student && lastEnd !== null) {
+                summary = lastEnd >= CLOSE_HOUR
+                    ? 'Kuliah hingga malam'
+                    : `Mahasiswa mulai ${hourLabel(lastEnd)}`;
+            } else if (fc.length) {
+                summary = `Kuliah selesai ${hourLabel(lastEnd)}`;
+            } else if (fb.length === 0) {
+                summary = `Kosong ${hourLabel(OPEN_HOUR)}–${hourLabel(CLOSE_HOUR)}`;
+            } else {
+                summary = fb.map((b) => timeRange(b)).slice(0, 2).join(', ') + (fb.length > 2 ? ` +${fb.length - 2}` : '');
+            }
+
+            const studentBlockedAllDay = student && lastEnd !== null && lastEnd >= CLOSE_HOUR;
+            const actionBtn = !f.active
+                ? '<button type="button" class="btn btn-sm" disabled>Nonaktif</button>'
+                : admin
+                    ? `<button type="button" class="btn btn-sm btn-soft" data-view-tl="${f.id}">Lihat timeline</button>`
+                    : `<button type="button" class="btn btn-sm btn-soft" data-book-room="${f.id}" ${date < today || studentBlockedAllDay ? 'disabled' : ''}>Pinjam ruang</button>`;
+
+            return `
+                <article class="room-card ${f.active ? '' : 'inactive'}${liveC ? ' is-live-card' : ''}">
+                    <div class="rc-top">
+                        <span class="rc-code">${esc(f.code)}</span>
+                        ${badge}
+                    </div>
+                    <div>
+                        <div class="rc-title">${esc(f.name)}</div>
+                        <div class="rc-meta">
+                            <span>${esc(f.building)}</span>
+                            <span>· ${esc(f.type)}</span>
+                            <span class="num">· ${f.capacity} orang</span>
+                        </div>
+                    </div>
+                    ${liveStrip}
+                    <div class="rc-bar-wrap">
+                        <div class="rc-bar" aria-hidden="true">${segs}</div>
+                        <div class="rc-bar-scale"><span>06.00</span><span>14.00</span><span>22.00</span></div>
+                    </div>
+                    <div class="rc-foot">
+                        <span class="rc-status-txt num" title="${summary}">${summary}</span>
+                        ${actionBtn}
+                    </div>
+                </article>`;
+        };
+
+        const roleSubtitle = admin
+            ? 'Pantau pemakaian ruang & jadwal mata kuliah live per hari, atau beralih ke tampilan timeline.'
+            : isLecturer()
+                ? 'Jadwal kuliah tampil otomatis. Dosen dapat meminjam di jam kosong mana saja (wajib konfirmasi Akademik untuk mata kuliah pengganti).'
+                : 'Jadwal kuliah tampil otomatis. Mahasiswa hanya dapat meminjam ruang setelah seluruh mata kuliah di ruang tersebut selesai.';
+
         page.innerHTML = `
             <div class="page-head">
                 <div>
-                    <h1>Jadwal ruang</h1>
-                    <p>${admin ? 'Pemakaian ruang per hari, termasuk pengajuan yang belum diputuskan.' : 'Klik jam yang masih kosong untuk mengajukan peminjaman.'}</p>
+                    <h1>Jadwal &amp; Ketersediaan Ruang</h1>
+                    <p>${roleSubtitle}</p>
                 </div>
-                ${admin ? '' : '<button type="button" class="btn btn-primary" id="schedNew">Ajukan peminjaman</button>'}
+                <div class="page-head-actions">
+                    <div class="view-switch" role="tablist" aria-label="Mode tampilan">
+                        <button type="button" role="tab" aria-selected="${state.scheduleMode === 'cards'}" class="${state.scheduleMode === 'cards' ? 'on' : ''}" data-mode="cards">${ICON.grid}<span>Kartu Ruang</span></button>
+                        <button type="button" role="tab" aria-selected="${state.scheduleMode === 'timeline'}" class="${state.scheduleMode === 'timeline' ? 'on' : ''}" data-mode="timeline">${ICON.timeline}<span>Timeline</span></button>
+                    </div>
+                    ${admin ? '' : '<button type="button" class="btn btn-primary" id="schedNew">+ Ajukan Peminjaman</button>'}
+                </div>
             </div>
 
             <div class="sched-bar">
@@ -981,10 +1325,12 @@
                         ${days.map((ds) => {
                             const d = parseDate(ds);
                             const n = live.filter((b) => b.date === ds).length;
+                            const cCount = COURSES.filter((c) => c[1] === d.getDay()).length;
+                            const sub = n ? `${n} pinjam` : (cCount ? `${cCount} matkul` : '');
                             return `<button type="button" class="day ${ds === date ? 'on' : ''} ${ds === today ? 'today' : ''} ${ds < today ? 'past' : ''}" data-date="${ds}" aria-label="${dateLong(ds)}">
                                 <small>${DAY_SHORT[d.getDay()]}</small>
                                 <strong>${d.getDate()}</strong>
-                                <em>${n ? `${n} jadwal` : ''}</em>
+                                <em>${sub}</em>
                             </button>`;
                         }).join('')}
                     </div>
@@ -1000,6 +1346,7 @@
                 <div class="sched-caption">
                     <strong>${dateLong(date)}</strong>
                     <div class="legend">
+                        <span><i class="lg-course"></i>Mata kuliah</span>
                         <span><i class="lg-approved"></i>Disetujui</span>
                         <span><i class="lg-pending"></i>Menunggu</span>
                         ${admin ? '' : '<span><i class="lg-mine"></i>Milikmu</span>'}
@@ -1007,7 +1354,7 @@
                     </div>
                 </div>
                 <div class="toolbar">
-                    <input class="input input-sm search" id="schedQuery" type="search" placeholder="Cari nama atau kode ruang (cth. 2.23, APDEV)" value="${esc(state.scheduleQuery)}" aria-label="Cari ruang">
+                    <input class="input input-sm search" id="schedQuery" type="search" placeholder="Cari ruang, kode, atau mata kuliah" value="${esc(state.scheduleQuery)}" aria-label="Cari ruang atau mata kuliah">
                     <select class="input input-sm input-auto" id="schedBuilding" aria-label="Filter gedung">
                         <option value="ALL">Semua gedung</option>
                         ${buildings.map((b) => `<option value="${esc(b)}" ${state.scheduleBuilding === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}
@@ -1023,26 +1370,34 @@
                     <button type="button" class="btn btn-sm btn-ghost" id="schedReset" hidden>Reset</button>
                     <span class="muted small toolbar-count" id="schedCount"></span>
                 </div>
-                <div class="tl">
-                    <div class="tl-grid">
-                        <div class="tl-head">
-                            <div class="tl-head-label">Ruang</div>
-                            <div class="tl-hours">${Array.from({ length: SPAN }, (_, i) => `<span style="left:${pct(OPEN_HOUR + i)}%">${pad(OPEN_HOUR + i)}</span>`).join('')}</div>
-                        </div>
-                        <div id="tlRows"></div>
-                    </div>
-                </div>
+                <div id="schedBody"></div>
             </div>`;
 
         function drawScheduleRows() {
-            const box = $('#tlRows', page);
-            if (!box) return;
-            const list = state.data.facilities.filter((f) => matchesFacilityFilter(f, {
-                query: state.scheduleQuery,
-                building: state.scheduleBuilding,
-                floor: state.scheduleFloor,
-                type: state.scheduleType
-            }));
+            const body = $('#schedBody', page);
+            if (!body) return;
+            const qRaw = state.scheduleQuery.trim().toLowerCase();
+            const list = state.data.facilities.filter((f) => {
+                if (state.scheduleBuilding !== 'ALL' && parseBuildingGroup(f.building) !== state.scheduleBuilding) return false;
+                if (state.scheduleFloor !== 'ALL' && parseFloor(f.building) !== state.scheduleFloor) return false;
+                if (state.scheduleType !== 'ALL' && f.type !== state.scheduleType) return false;
+                if (qRaw) {
+                    const roomText = `${f.name} ${f.code} ${f.building} ${f.type}`.toLowerCase();
+                    const courseText = coursesForRoomOnDate(f.code, date)
+                        .map((c) => `${c.name} ${c.rombel} ${c.dosen}`).join(' ').toLowerCase();
+                    if (!roomText.includes(qRaw) && !courseText.includes(qRaw)) return false;
+                }
+                return true;
+            });
+
+            // Urutkan ruang yang sedang LIVE kuliah di paling atas pada tampilan kartu
+            if (state.scheduleMode === 'cards' && date === today) {
+                list.sort((a, b) => {
+                    const la = liveCourseNow(a.code, date) ? 1 : 0;
+                    const lb = liveCourseNow(b.code, date) ? 1 : 0;
+                    return lb - la;
+                });
+            }
 
             const hasFilter = !!(state.scheduleQuery.trim()
                 || state.scheduleBuilding !== 'ALL'
@@ -1050,21 +1405,78 @@
                 || state.scheduleType !== 'ALL');
             $('#schedReset', page).hidden = !hasFilter;
             $('#schedCount', page).textContent = `${list.length} dari ${state.data.facilities.length} ruang`;
+            renderSidebarBuildings();
 
-            box.innerHTML = list.length
-                ? list.map(row).join('')
-                : '<div class="empty"><strong>Tidak ada ruang yang cocok</strong>Ubah kata kunci, gedung, lantai, atau jenis ruang.</div>';
+            if (!list.length) {
+                body.innerHTML = '<div class="empty"><strong>Tidak ada ruang yang cocok</strong>Ubah kata kunci, gedung, lantai, atau jenis ruang.</div>';
+                return;
+            }
 
-            $$('.slot', box).forEach((s) => s.addEventListener('click', () => {
+            if (state.scheduleMode === 'cards') {
+                body.innerHTML = `<div class="cards-wrap"><div class="room-grid">${list.map(cardItem).join('')}</div></div>`;
+                $$('[data-book-room]', body).forEach((btn) => btn.addEventListener('click', () => {
+                    const fid = Number(btn.dataset.bookRoom);
+                    const targetDate = date >= today ? date : today;
+                    const fac = facilityById(fid);
+                    let startPrefill;
+                    if (isStudent() && fac) {
+                        const le = lastCourseEnd(fac.code, targetDate);
+                        if (le !== null) startPrefill = le;
+                    }
+                    openBookingForm({ facilityId: fid, date: targetDate, start: startPrefill, end: startPrefill != null ? Math.min(startPrefill + 2, CLOSE_HOUR) : undefined });
+                }));
+                $$('[data-view-tl]', body).forEach((btn) => btn.addEventListener('click', () => {
+                    const fac = facilityById(Number(btn.dataset.viewTl));
+                    if (fac) state.scheduleQuery = fac.code;
+                    state.scheduleMode = 'timeline';
+                    renderPage();
+                }));
+                return;
+            }
+
+            body.innerHTML = `
+                <div class="tl">
+                    <div class="tl-grid">
+                        <div class="tl-head">
+                            <div class="tl-head-label">Ruang</div>
+                            <div class="tl-hours">${Array.from({ length: SPAN }, (_, i) => `<span style="left:${pct(OPEN_HOUR + i)}%">${pad(OPEN_HOUR + i)}</span>`).join('')}</div>
+                        </div>
+                        ${list.map(row).join('')}
+                    </div>
+                </div>`;
+
+            $$('.slot', body).forEach((s) => s.addEventListener('click', () => {
                 const facilityId = Number(s.dataset.fid);
                 const start = Number(s.dataset.hour);
                 let end = Math.min(start + 2, CLOSE_HOUR);
-                if (conflictsFor({ id: -1, facilityId, date, start, end }).length) end = start + 1;
+                if (conflictsFor({ id: -1, facilityId, date, start, end }).length || courseConflictsFor(facilityId, date, start, end).length) {
+                    end = Math.min(start + 1, CLOSE_HOUR);
+                }
+                if (conflictsFor({ id: -1, facilityId, date, start, end }).length || courseConflictsFor(facilityId, date, start, end).length) {
+                    end = Math.min(start + 0.5, CLOSE_HOUR);
+                }
                 openBookingForm({ facilityId, date, start, end });
             }));
 
-            $$('[data-booking]', box).forEach((b) => b.addEventListener('click', () => openBookingDetail(Number(b.dataset.booking))));
+            $$('[data-booking]', body).forEach((b) => b.addEventListener('click', () => openBookingDetail(Number(b.dataset.booking))));
+            $$('[data-course]', body).forEach((el) => el.addEventListener('click', () => {
+                const fid = Number(el.dataset.fid);
+                const fac = facilityById(fid);
+                const course = fac ? coursesForRoomOnDate(fac.code, date).find((c) => c.id === el.dataset.course) : null;
+                if (course && fac) openCourseDetail(course, fac, date);
+            }));
         }
+
+        $$('[data-mode]', page).forEach((btn) => btn.addEventListener('click', () => {
+            if (state.scheduleMode === btn.dataset.mode) return;
+            state.scheduleMode = btn.dataset.mode;
+            $$('[data-mode]', page).forEach((b) => {
+                const on = b.dataset.mode === state.scheduleMode;
+                b.classList.toggle('on', on);
+                b.setAttribute('aria-selected', String(on));
+            });
+            drawScheduleRows();
+        }));
 
         $$('.day', page).forEach((b) => b.addEventListener('click', () => { state.scheduleDate = b.dataset.date; renderPage(); }));
         $('#wkPrev').addEventListener('click', () => { state.scheduleDate = isoDate(addDays(base, -7)); renderPage(); });
@@ -1100,7 +1512,42 @@
     }
 
     // ---------------------------------------------------------
-    // Form pengajuan (mahasiswa)
+    // Detail jadwal mata kuliah (read-only)
+    // ---------------------------------------------------------
+    function openCourseDetail(c, f, dateStr) {
+        const isLiveNow = dateStr === todayISO() && (() => {
+            const n = new Date();
+            const h = n.getHours() + n.getMinutes() / 60;
+            return h >= c.start && h < c.end;
+        })();
+        const lastEnd = lastCourseEnd(f.code, dateStr);
+        const ruleNote = isStudent()
+            ? `<div class="note note-warn"><strong>Aturan peminjaman Mahasiswa</strong><p>Mahasiswa hanya dapat mengajukan peminjaman di ruang ini setelah seluruh mata kuliah hari itu selesai (${lastEnd >= CLOSE_HOUR ? 'jadwal kuliah penuh hingga malam' : `mulai ${hourLabel(lastEnd)}`}).</p></div>`
+            : isLecturer()
+                ? `<div class="note note-ok"><strong>Aturan peminjaman Dosen</strong><p>Dosen dapat mengajukan peminjaman pada jam kosong mana saja di luar jadwal kuliah. Jika untuk mata kuliah pengganti, wajib konfirmasi ke Bagian Akademik.</p></div>`
+                : '';
+
+        openDrawer({
+            title: esc(c.name),
+            subtitle: `Jadwal Mata Kuliah Sirama · ${dateLong(dateStr)}`,
+            body: `
+                <div class="detail-top">
+                    ${isLiveNow ? '<span class="rc-badge rc-live"><i></i>LIVE · Sedang berlangsung</span>' : '<span class="rc-badge rc-course">Jadwal Kuliah Tetap</span>'}
+                </div>
+                ${ruleNote}
+                <dl class="dl">
+                    <dt>Ruang</dt><dd>${esc(f.name)}<small>${esc(f.code)} · ${esc(f.building)}</small></dd>
+                    <dt>Mata kuliah</dt><dd>${esc(c.name)}</dd>
+                    <dt>Kelas / Rombel</dt><dd>${esc(c.rombel)}</dd>
+                    <dt>Kode dosen</dt><dd>${esc(c.dosen)}</dd>
+                    <dt>Waktu</dt><dd class="num">${hourLabel(c.start)}–${hourLabel(c.end)} <span class="muted">(${formatDur(c.end - c.start)})</span></dd>
+                </dl>`,
+            footer: '<button type="button" class="btn" data-close>Tutup</button>'
+        });
+    }
+
+    // ---------------------------------------------------------
+    // Form pengajuan (mahasiswa & dosen)
     // ---------------------------------------------------------
     function openBookingForm(prefill = {}) {
         const active = state.data.facilities.filter((f) => f.active);
@@ -1109,25 +1556,42 @@
             return;
         }
 
+        const lecturer = isLecturer();
+        const student = isStudent();
         const today = todayISO();
         const now = new Date();
+        const nowH = now.getHours() + now.getMinutes() / 60;
         let date = prefill.date && prefill.date >= today ? prefill.date : today;
+        const facilityId = prefill.facilityId && active.some((f) => f.id === prefill.facilityId) ? prefill.facilityId : active[0].id;
+        const initFac = facilityById(facilityId);
+
         let start = prefill.start;
         let end = prefill.end;
 
         if (start == null) {
-            start = date === today ? Math.max(OPEN_HOUR, now.getHours() + 1) : 8;
-            if (start > CLOSE_HOUR - 1) {
+            const nextHalf = Math.ceil(nowH * 2) / 2;
+            start = date === today ? Math.max(OPEN_HOUR, nextHalf) : 8;
+            if (student && initFac) {
+                const le = lastCourseEnd(initFac.code, date);
+                if (le !== null && start < le) start = le;
+            }
+            if (start > CLOSE_HOUR - 0.5) {
                 date = isoDate(addDays(now, 1));
                 start = 8;
+                if (student && initFac) {
+                    const leNext = lastCourseEnd(initFac.code, date);
+                    if (leNext !== null && start < leNext) start = leNext;
+                }
             }
             end = Math.min(start + 2, CLOSE_HOUR);
         }
 
-        const facilityId = prefill.facilityId && active.some((f) => f.id === prefill.facilityId) ? prefill.facilityId : active[0].id;
         const hourOptions = (from, to, selected) => {
             let html = '';
-            for (let h = from; h <= to; h++) html += `<option value="${h}" ${h === selected ? 'selected' : ''}>${hourLabel(h)}</option>`;
+            for (let h = from; h <= to + 1e-6; h += 0.5) {
+                const val = Math.round(h * 2) / 2;
+                html += `<option value="${val}" ${Math.abs(val - selected) < 0.01 ? 'selected' : ''}>${hourLabel(val)}</option>`;
+            }
             return html;
         };
         const facilityOptions = FACILITY_TYPES
@@ -1138,9 +1602,28 @@
             })
             .join('');
 
+        const lecturerFields = lecturer ? `
+            <div class="field">
+                <label for="bkCategory">Jenis peminjaman (Dosen)</label>
+                <select id="bkCategory" class="input">
+                    <option value="REGULAR">Kegiatan Umum / Bimbingan / Rapat</option>
+                    <option value="MAKEUP">Mata Kuliah Pengganti</option>
+                </select>
+            </div>
+            <div class="note note-warn" id="bkAcademicBox" hidden>
+                <strong>Wajib konfirmasi ke Bagian Akademik</strong>
+                <p style="margin-bottom:8px">Peminjaman ruang oleh dosen untuk mata kuliah pengganti harus dikonfirmasi ke Bagian Akademik terlebih dahulu.</p>
+                <label class="check">
+                    <input type="checkbox" id="bkAcademicConfirm">
+                    <span>Saya telah / akan mengonfirmasi jadwal ini ke Bagian Akademik</span>
+                </label>
+            </div>` : '';
+
         openDrawer({
             title: 'Ajukan peminjaman',
-            subtitle: 'Pengajuan akan ditinjau oleh admin sarana prasarana.',
+            subtitle: lecturer
+                ? 'Dosen dapat memilih jam kosong mana saja. Mata kuliah pengganti wajib konfirmasi Akademik.'
+                : 'Mahasiswa hanya dapat meminjam ruang setelah seluruh mata kuliah di ruang tersebut selesai.',
             body: `
                 <form id="bkForm" novalidate>
                     <div class="field">
@@ -1155,14 +1638,15 @@
                     <div class="row2">
                         <div class="field">
                             <label for="bkStart">Mulai</label>
-                            <select id="bkStart" class="input">${hourOptions(OPEN_HOUR, CLOSE_HOUR - 1, start)}</select>
+                            <select id="bkStart" class="input">${hourOptions(OPEN_HOUR, CLOSE_HOUR - 0.5, start)}</select>
                         </div>
                         <div class="field">
                             <label for="bkEnd">Selesai</label>
-                            <select id="bkEnd" class="input">${hourOptions(OPEN_HOUR + 1, CLOSE_HOUR, end)}</select>
+                            <select id="bkEnd" class="input">${hourOptions(OPEN_HOUR + 0.5, CLOSE_HOUR, end)}</select>
                         </div>
                     </div>
                     <div id="bkCheck" aria-live="polite"></div>
+                    ${lecturerFields}
                     <div class="field">
                         <label for="bkPeople">Jumlah peserta</label>
                         <input id="bkPeople" type="number" class="input" min="1" inputmode="numeric" placeholder="cth. 8">
@@ -1170,7 +1654,7 @@
                     </div>
                     <div class="field">
                         <label for="bkPurpose">Keperluan</label>
-                        <textarea id="bkPurpose" class="input" rows="3" maxlength="200" placeholder="cth. Rapat kelompok tugas besar PBO"></textarea>
+                        <textarea id="bkPurpose" class="input" rows="3" maxlength="200" placeholder="${lecturer ? 'cth. Mata kuliah pengganti PBO kelas IF-05-01' : 'cth. Rapat kelompok tugas besar PBO'}"></textarea>
                         <div class="field-foot">
                             <small class="field-err" id="bkPurposeErr"></small>
                             <small class="field-hint" id="bkCount">0/200</small>
@@ -1186,6 +1670,9 @@
             fac: $('#bkFac'), date: $('#bkDate'), start: $('#bkStart'), end: $('#bkEnd'),
             people: $('#bkPeople'), purpose: $('#bkPurpose')
         };
+        const catEl = $('#bkCategory');
+        const acadBox = $('#bkAcademicBox');
+        const acadChk = $('#bkAcademicConfirm');
         const myEmail = me().email;
         let attempted = false;
 
@@ -1195,17 +1682,33 @@
             start: Number(els.start.value),
             end: Number(els.end.value),
             people: parseInt(els.people.value, 10) || 0,
-            purpose: els.purpose.value.trim()
+            purpose: els.purpose.value.trim(),
+            isMakeupClass: lecturer && catEl ? catEl.value === 'MAKEUP' : false,
+            academicConfirmed: lecturer && acadChk ? acadChk.checked : false
         });
 
-        function slotIssues(v) {
+        function slotIssues(v, f) {
             const issues = [];
             const t = todayISO();
+            const curNow = new Date();
+            const curH = curNow.getHours() + curNow.getMinutes() / 60;
             if (!v.date) issues.push('Pilih tanggal peminjaman.');
             else if (v.date < t) issues.push('Tanggal yang dipilih sudah lewat.');
-            else if (v.date === t && v.start <= new Date().getHours()) issues.push('Jam mulai sudah lewat untuk hari ini.');
+            else if (v.date === t && v.start <= curH) issues.push('Jam mulai sudah lewat untuk hari ini.');
             if (v.end <= v.start) issues.push('Jam selesai harus setelah jam mulai.');
             else if (v.end - v.start > MAX_HOURS) issues.push(`Durasi maksimal ${MAX_HOURS} jam untuk satu pengajuan.`);
+
+            if (student && f && v.date) {
+                const le = lastCourseEnd(f.code, v.date);
+                if (le !== null && v.start < le) {
+                    issues.push(le >= CLOSE_HOUR
+                        ? 'Ruang ini terpakai jadwal mata kuliah hingga malam hari.'
+                        : `Peminjaman mahasiswa hanya diizinkan setelah seluruh mata kuliah di ruang ini selesai (mulai ${hourLabel(le)}).`);
+                }
+            }
+            if (v.isMakeupClass && !v.academicConfirmed) {
+                issues.push('Centang konfirmasi ke Bagian Akademik untuk pengajuan mata kuliah pengganti.');
+            }
             return issues;
         }
 
@@ -1226,14 +1729,26 @@
         function check() {
             const v = read();
             const f = facilityById(v.facilityId);
-            $('#bkFacInfo').textContent = `${f.building} · kapasitas ${f.capacity} orang`;
+            const roomCourses = v.date ? coursesForRoomOnDate(f.code, v.date) : [];
+            const le = roomCourses.length ? Math.max(...roomCourses.map((c) => c.end)) : null;
+            const courseHint = roomCourses.length
+                ? ` · ${roomCourses.length} matkul hari ini (selesai ${hourLabel(le)})`
+                : ' · tidak ada matkul hari ini';
+            $('#bkFacInfo').textContent = `${f.building} · kapasitas ${f.capacity} orang${courseHint}`;
             $('#bkCount').textContent = `${els.purpose.value.length}/200`;
 
-            const issues = slotIssues(v);
+            if (acadBox) acadBox.hidden = !v.isMakeupClass;
+
+            const issues = slotIssues(v, f);
+            const courseClash = v.date && v.end > v.start ? courseConflictsFor(v.facilityId, v.date, v.start, v.end) : [];
             const conflicts = v.date && v.end > v.start ? conflictsFor({ id: -1, ...v }) : [];
 
             let html;
-            if (conflicts.length) {
+            if (courseClash.length) {
+                html = `<div class="note note-bad"><strong>Bentrok dengan jadwal mata kuliah</strong><ul>${courseClash
+                    .map((c) => `<li>${hourLabel(c.start)}–${hourLabel(c.end)} · ${esc(c.name)} (${esc(c.rombel)}, ${esc(c.dosen)})</li>`)
+                    .join('')}</ul></div>`;
+            } else if (conflicts.length) {
                 html = `<div class="note note-bad"><strong>Jam ini sudah terisi</strong><ul>${conflicts
                     .sort((a, b) => a.start - b.start)
                     .map((c) => `<li>${timeRange(c)} · ${c.status === 'APPROVED' ? 'sudah disetujui' : 'sedang diajukan'}${c.email === myEmail ? ' (pengajuanmu)' : ''}</li>`)
@@ -1241,10 +1756,11 @@
             } else if (issues.length) {
                 html = `<div class="note note-warn">${issues.map(esc).join('<br>')}</div>`;
             } else {
-                html = `<div class="note note-ok">Tersedia · ${dateShort(v.date)}, ${hourLabel(v.start)}–${hourLabel(v.end)} (${v.end - v.start} jam)</div>`;
+                const extra = v.isMakeupClass ? ' · Mata Kuliah Pengganti (Konfirmasi Akademik)' : '';
+                html = `<div class="note note-ok">Tersedia · ${dateShort(v.date)}, ${hourLabel(v.start)}–${hourLabel(v.end)} (${formatDur(v.end - v.start)})${extra}</div>`;
             }
             $('#bkCheck').innerHTML = html;
-            $('#bkSubmit').disabled = conflicts.length > 0 || issues.length > 0;
+            $('#bkSubmit').disabled = courseClash.length > 0 || conflicts.length > 0 || issues.length > 0;
 
             if (attempted) validateFields(v, f);
         }
@@ -1253,6 +1769,8 @@
             el.addEventListener('input', check);
             el.addEventListener('change', check);
         });
+        if (catEl) catEl.addEventListener('change', check);
+        if (acadChk) acadChk.addEventListener('change', check);
         els.start.addEventListener('change', () => {
             if (Number(els.end.value) <= Number(els.start.value)) {
                 els.end.value = String(Math.min(Number(els.start.value) + 1, CLOSE_HOUR));
@@ -1278,16 +1796,25 @@
             const u = me();
             const id = nextId(state.data.bookings, 1000);
             const at = Date.now();
-            state.data.bookings.push({
+            const logText = v.isMakeupClass
+                ? 'Pengajuan dibuat (Mata Kuliah Pengganti · wajib konfirmasi Bagian Akademik)'
+                : 'Pengajuan dibuat';
+            const newBooking = {
                 id, facilityId: v.facilityId, date: v.date, start: v.start, end: v.end,
-                status: 'PENDING', email: u.email, name: u.name, purpose: v.purpose, people: v.people,
-                createdAt: at, reason: '', log: [{ at, text: 'Pengajuan dibuat' }]
-            });
+                status: 'PENDING', email: u.email, name: u.name, role: u.role,
+                isMakeupClass: v.isMakeupClass, academicConfirmed: v.academicConfirmed,
+                purpose: v.purpose, people: v.people,
+                createdAt: at, reason: '', log: [{ at, text: logText }]
+            };
+            state.data.bookings.push(newBooking);
             saveData();
+            persistBookingCreateApi(newBooking);
             closeDrawer();
             state.scheduleDate = v.date;
             renderPage();
-            toast(`Pengajuan #${id} terkirim, menunggu persetujuan admin.`);
+            toast(v.isMakeupClass
+                ? `Pengajuan #${id} terkirim (pastikan sudah konfirmasi ke Bagian Akademik).`
+                : `Pengajuan #${id} terkirim, menunggu persetujuan admin.`);
         });
     }
 
@@ -1307,6 +1834,9 @@
         const pendingClash = pending ? conflictsFor(b, ['PENDING']) : [];
 
         let notes = '';
+        if (b.isMakeupClass) {
+            notes += '<div class="note note-warn"><strong>Mata Kuliah Pengganti · Konfirmasi Akademik</strong><p>Pengajuan ini ditandai sebagai mata kuliah pengganti dan memerlukan konfirmasi ke Bagian Akademik.</p></div>';
+        }
         if (b.status === 'REJECTED' && b.reason) {
             notes += `<div class="note note-bad"><strong>Alasan penolakan</strong><p>${esc(b.reason)}</p></div>`;
         }
@@ -1344,7 +1874,7 @@
                 <dl class="dl">
                     <dt>Ruang</dt><dd>${esc(f.name)}<small>${esc(f.code)} · ${esc(f.building)}</small></dd>
                     <dt>Tanggal</dt><dd>${dateLong(b.date)}</dd>
-                    <dt>Jam</dt><dd class="num">${timeRange(b)} <span class="muted">(${b.end - b.start} jam)</span></dd>
+                    <dt>Jam</dt><dd class="num">${timeRange(b)} <span class="muted">(${formatDur(b.end - b.start)})</span></dd>
                     <dt>Peserta</dt><dd class="num">${b.people} orang <span class="muted">· kapasitas ${f.capacity}</span></dd>
                     <dt>Keperluan</dt><dd>${esc(b.purpose)}</dd>
                     ${admin ? `<dt>Pemohon</dt><dd>${esc(b.name)}<small>${esc(b.email)}</small></dd>` : ''}
@@ -1378,6 +1908,7 @@
         b.status = 'APPROVED';
         b.log.push({ at: Date.now(), text: `Disetujui oleh ${me().name}` });
         saveData();
+        persistBookingStatusApi(b.id, 'APPROVED');
         toast(`Pengajuan #${id} disetujui.`);
         return true;
     }
@@ -1392,6 +1923,7 @@
         b.reason = reason;
         b.log.push({ at: Date.now(), text: `Ditolak oleh ${me().name}` });
         saveData();
+        persistBookingStatusApi(b.id, 'REJECTED', reason);
         toast(`Pengajuan #${id} ditolak.`);
         return true;
     }
@@ -1410,6 +1942,7 @@
         b.status = 'CANCELLED';
         b.log.push({ at: Date.now(), text: 'Dibatalkan oleh pemohon' });
         saveData();
+        persistBookingStatusApi(b.id, 'CANCELLED');
         toast(`Pengajuan #${id} dibatalkan.`);
         return true;
     }
@@ -1481,7 +2014,7 @@
                                     <tr data-open="${b.id}" tabindex="0">
                                         <td><div class="cell-main">${esc(f.name)}</div><div class="cell-sub">#${b.id} · ${esc(f.code)}</div></td>
                                         <td><div class="cell-main num">${dateFriendly(b.date)}</div><div class="cell-sub num">${timeRange(b)}</div></td>
-                                        <td class="cell-purpose hide-sm">${esc(b.purpose)}${b.status === 'REJECTED' && b.reason ? `<div class="cell-sub bad-text">${esc(b.reason)}</div>` : ''}</td>
+                                        <td class="cell-purpose hide-sm">${esc(b.purpose)}${b.isMakeupClass ? '<div class="cell-sub warn-text">Mata Kuliah Pengganti · Konfirmasi Akademik</div>' : ''}${b.status === 'REJECTED' && b.reason ? `<div class="cell-sub bad-text">${esc(b.reason)}</div>` : ''}</td>
                                         <td>${statusTag(b.status)}</td>
                                         <td class="cell-arrow">${ICON.right}</td>
                                     </tr>`;
@@ -1526,8 +2059,9 @@
             const approvedClash = conflictsFor(b, ['APPROVED']);
             const pendingClash = conflictsFor(b, ['PENDING']);
             let flag = '';
-            if (approvedClash.length) flag = `<span class="q-flag">Bentrok dengan jadwal disetujui #${approvedClash[0].id}</span>`;
-            else if (pendingClash.length) flag = `<span class="q-flag warn">Jam sama dengan pengajuan ${pendingClash.map((c) => `#${c.id}`).join(', ')}</span>`;
+            if (b.isMakeupClass) flag += '<span class="q-flag warn">Mata Kuliah Pengganti · Konfirmasi Akademik</span> ';
+            if (approvedClash.length) flag += `<span class="q-flag">Bentrok dengan jadwal disetujui #${approvedClash[0].id}</span>`;
+            else if (pendingClash.length) flag += `<span class="q-flag warn">Jam sama dengan pengajuan ${pendingClash.map((c) => `#${c.id}`).join(', ')}</span>`;
 
             return `
                 <article class="queue-item" data-open="${b.id}" tabindex="0">
@@ -1900,13 +2434,17 @@
     function renderAccount(page) {
         const u = me();
         const admin = isAdmin();
+        const lecturer = isLecturer();
         const perms = [
-            ['Melihat jadwal pemakaian ruang', true],
-            ['Mengajukan peminjaman ruang', !admin],
+            ['Melihat jadwal pemakaian ruang & jadwal kuliah live', true],
+            ['Mengajukan peminjaman setelah jam mata kuliah selesai', !admin],
+            ['Mengajukan peminjaman di jam kosong mana saja (bebas)', lecturer],
+            ['Mata kuliah pengganti (wajib konfirmasi Bagian Akademik)', lecturer],
             ['Membatalkan pengajuan milik sendiri', !admin],
             ['Menyetujui atau menolak pengajuan', admin],
             ['Menambah dan mengubah data ruang', admin]
         ];
+        const roleLong = admin ? 'Admin sarana prasarana' : lecturer ? 'Dosen' : 'Mahasiswa';
 
         page.innerHTML = `
             <div class="page-head">
@@ -1923,8 +2461,8 @@
                         <dl class="dl">
                             <dt>Nama</dt><dd>${esc(u.name)}</dd>
                             <dt>Email</dt><dd>${esc(u.email)}</dd>
-                            <dt>Peran</dt><dd>${admin ? 'Admin sarana prasarana' : 'Mahasiswa'} <span class="muted small">(${esc(u.role)})</span></dd>
-                            <dt>${admin ? 'NIP' : 'NIM'}</dt><dd class="num">${esc(admin ? u.nip : u.nim)}</dd>
+                            <dt>Peran</dt><dd>${roleLong} <span class="muted small">(${esc(u.role)})</span></dd>
+                            <dt>${admin || lecturer ? 'NIP' : 'NIM'}</dt><dd class="num">${esc(admin || lecturer ? u.nip : u.nim)}</dd>
                         </dl>
                     </div>
                 </section>
@@ -1946,6 +2484,7 @@
                         <dt>Masuk sejak</dt><dd>${stamp(state.session.loginAt)}</dd>
                         <dt>Autentikasi</dt><dd>${esc(state.session.source)}</dd>
                         <dt>Data fasilitas</dt><dd>${state.facilitiesRemote ? 'Server PHP · MySQL' : 'Data demo lokal'}</dd>
+                        <dt>API peminjaman</dt><dd>${esc(state.bookingsApiSource)}</dd>
                     </dl>
                     <div class="session-actions">
                         <button type="button" class="btn" id="acReset">Reset data demo</button>
@@ -1962,7 +2501,7 @@
     // Event global
     // ---------------------------------------------------------
     document.addEventListener('click', (e) => {
-        if (!e.target.closest('.usermenu')) closeMenu();
+        if (!e.target.closest('#sidebar') && !e.target.closest('#mobMenuBtn')) closeMenu();
     });
 
     document.addEventListener('keydown', (e) => {
@@ -1974,4 +2513,5 @@
 
     route();
     syncFacilitiesFromApi();
+    syncBookingsFromApi();
 })();

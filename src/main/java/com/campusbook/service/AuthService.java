@@ -1,6 +1,7 @@
 package com.campusbook.service;
 
 import com.campusbook.model.Admin;
+import com.campusbook.model.Lecturer;
 import com.campusbook.model.Student;
 import com.campusbook.model.User;
 
@@ -62,6 +63,13 @@ public class AuthService {
                 "admin@campusbook.ac.id",
                 hashPassword("admin123"),
                 "198501012010011001"
+        ));
+        registerLocalUser(new Lecturer(
+                5,
+                "Dr. Adi Budi Kusuma (ABK)",
+                "dosen@campusbook.ac.id",
+                hashPassword("dosen123"),
+                "198204152008011002"
         ));
     }
 
@@ -174,7 +182,12 @@ public class AuthService {
     }
 
     public boolean canCreateBooking(User user) {
-        return hasRole(user, Student.ROLE) && user instanceof Student;
+        return (hasRole(user, Student.ROLE) && user instanceof Student)
+                || (hasRole(user, Lecturer.ROLE) && user instanceof Lecturer);
+    }
+
+    public boolean canBookAnyFreeSlot(User user) {
+        return hasRole(user, Lecturer.ROLE) && user instanceof Lecturer;
     }
 
     public User getCurrentUser() {
@@ -244,6 +257,9 @@ public class AuthService {
 
         if (Admin.ROLE.equalsIgnoreCase(role)) {
             return new Admin(id, name, email, passwordHash, nip);
+        }
+        if (Lecturer.ROLE.equalsIgnoreCase(role)) {
+            return new Lecturer(id, name, email, passwordHash, nip);
         }
         return new Student(id, name, email, passwordHash, nim);
     }

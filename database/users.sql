@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
     name VARCHAR(120) NOT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('STUDENT', 'ADMIN') NOT NULL DEFAULT 'STUDENT',
+    role ENUM('STUDENT', 'LECTURER', 'ADMIN') NOT NULL DEFAULT 'STUDENT',
     nim VARCHAR(30) NULL,
     nip VARCHAR(30) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -35,5 +35,13 @@ INSERT INTO users (name, email, password_hash, role, nim, nip) VALUES
     'ADMIN',
     NULL,
     '198501012010011001'
+),
+(
+    'Dr. Adi Budi Kusuma (ABK)',
+    'dosen@campusbook.ac.id',
+    SHA2('dosen123', 256),
+    'LECTURER',
+    NULL,
+    '198204152008011002'
 )
-ON DUPLICATE KEY UPDATE name = VALUES(name);
+ON DUPLICATE KEY UPDATE name = VALUES(name), role = VALUES(role);

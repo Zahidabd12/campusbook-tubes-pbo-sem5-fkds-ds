@@ -4,6 +4,7 @@ import com.campusbook.model.Admin;
 import com.campusbook.model.Booking;
 import com.campusbook.model.BookingStatus;
 import com.campusbook.model.Facility;
+import com.campusbook.model.Lecturer;
 import com.campusbook.model.Student;
 import com.campusbook.model.User;
 import com.campusbook.service.AuthService;
@@ -26,6 +27,7 @@ public class AuthAccessTest {
         testOopAbstractionAndPolymorphism();
         testCredentialValidation();
         testStudentLoginAndAccessControl();
+        testLecturerLoginAndAccessControl();
         testAdminLoginAndAccessControl();
         testFailedLoginScenarios();
         testLogoutRevokesAccess();
@@ -127,6 +129,27 @@ public class AuthAccessTest {
 
         controller.handleLogout(okResult.getUser());
         assertFalse("Logout melalui controller menonaktifkan sesi", okResult.getUser().isLoggedIn());
+    }
+
+    private static void testLecturerLoginAndAccessControl() {
+        AuthService auth = new AuthService();
+        User user = auth.login("dosen@campusbook.ac.id", "dosen123");
+
+        assertTrue("Login dosen harus berhasil", user != null && user.isLoggedIn());
+        assertTrue("Hasil login dosen harus instance Lecturer", user instanceof Lecturer);
+        assertEquals("Polymorphism getRole() untuk Lecturer", "LECTURER", user.getRole());
+        assertTrue("Dosen diizinkan membuat peminjaman", auth.canCreateBooking(user));
+        assertTrue("Dosen diizinkan meminjam di jam kosong mana saja", auth.canBookAnyFreeSlot(user));
+        assertFalse("Dosen TIDAK diizinkan akses panel admin", auth.canAccessAdminPanel(user));
+
+        Lecturer lecturer = (Lecturer) user;
+        assertTrue("Mata kuliah pengganti wajib konfirmasi Akademik", lecturer.requiresAcademicConfirmation(true));
+        assertFalse("Kegiatan reguler dosen tidak wajib konfirmasi Akademik", lecturer.requiresAcademicConfirmation(false));
+
+        Facility lab = new Facility(122, "APDEV Lab", "Laboratorium", 40, true, "Gedung C SBS Lt. 4");
+        Booking booking = lecturer.createBooking(lab, LocalDateTime.now().plusHours(1), LocalDateTime.now().plusHours(3));
+        assertEquals("Status booking dosen baru harus PENDING", BookingStatus.PENDING, booking.getStatus());
+        assertTrue("Dosen dapat membatalkan booking miliknya", lecturer.cancelBooking(booking.getId()));
     }
 
     // --- Minimal Assertion Helpers ---
