@@ -2,13 +2,16 @@ package com.campusbook.ui;
 
 import com.campusbook.model.Booking;
 import com.campusbook.model.Facility;
+import com.campusbook.model.Lecturer;
 import com.campusbook.model.Student;
+import com.campusbook.model.User;
 import com.campusbook.service.BookingService;
 import com.campusbook.service.FacilityService;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -38,7 +41,7 @@ public class BookingView extends VBox {
 
     private final BookingService bookingService;
     private final FacilityService facilityService;
-    private final Student student;
+    private final User requester;
     private final Runnable onBack;
 
     private final ComboBox<Facility> facilityCombo =
@@ -56,6 +59,12 @@ public class BookingView extends VBox {
     private final TextField endTimeField =
             new TextField();
 
+    private final CheckBox makeupClassCheck =
+            new CheckBox("Mata Kuliah Pengganti");
+
+    private final CheckBox academicConfirmCheck =
+            new CheckBox("Saya sudah mengonfirmasi jadwal ini ke Bagian Akademik");
+
     private final Label facilityDescriptionLabel =
             new Label("Pilih fasilitas untuk melihat deskripsi.");
 
@@ -68,7 +77,7 @@ public class BookingView extends VBox {
     public BookingView(
             BookingService bookingService,
             FacilityService facilityService,
-            Student student,
+            User requester,
             Runnable onBack) {
 
         if (bookingService == null) {
@@ -83,15 +92,15 @@ public class BookingView extends VBox {
             );
         }
 
-        if (student == null) {
+        if (requester == null || (!(requester instanceof Student) && !(requester instanceof Lecturer))) {
             throw new IllegalArgumentException(
-                    "Data mahasiswa tidak boleh null."
+                    "Data peminjam harus bertipe Mahasiswa (Student) atau Dosen (Lecturer)."
             );
         }
 
         this.bookingService = bookingService;
         this.facilityService = facilityService;
-        this.student = student;
+        this.requester = requester;
         this.onBack = onBack != null ? onBack : () -> {
         };
 
@@ -142,16 +151,18 @@ public class BookingView extends VBox {
         grid.setHgap(12);
         grid.setVgap(14);
 
-        Label studentLabel = new Label(
-                "Mahasiswa: " + student.getName()
+        Label requesterLabel = new Label(
+                (requester instanceof Lecturer ? "Dosen: " : "Mahasiswa: ") + requester.getName()
         );
 
-        Label nimLabel = new Label(
-                "NIM: " + student.getNim()
+        Label identityLabel = new Label(
+                (requester instanceof Lecturer)
+                        ? "NIP: " + ((Lecturer) requester).getNip()
+                        : "NIM: " + ((Student) requester).getNim()
         );
 
-        grid.add(studentLabel, 0, 0, 2, 1);
-        grid.add(nimLabel, 0, 1, 2, 1);
+        grid.add(requesterLabel, 0, 0, 2, 1);
+        grid.add(identityLabel, 0, 1, 2, 1);
 
         grid.add(new Label("Fasilitas:"), 0, 2);
         grid.add(facilityCombo, 1, 2);
@@ -167,6 +178,18 @@ public class BookingView extends VBox {
 
         grid.add(new Label("Jam selesai:"), 0, 6);
         grid.add(endTimeField, 1, 6);
+
+        if (requester instanceof Lecturer) {
+            academicConfirmCheck.setDisable(true);
+            makeupClassCheck.selectedProperty().addListener((obs, oldVal, isMakeup) -> {
+                academicConfirmCheck.setDisable(!isMakeup);
+                if (!isMakeup) {
+                    academicConfirmCheck.setSelected(false);
+                }
+            });
+            grid.add(makeupClassCheck, 0, 7, 2, 1);
+            grid.add(academicConfirmCheck, 0, 8, 2, 1);
+        }
 
         startDatePicker.setMaxWidth(Double.MAX_VALUE);
         endDatePicker.setMaxWidth(Double.MAX_VALUE);
@@ -294,11 +317,20 @@ public class BookingView extends VBox {
     }
 
     private void handleSubmit() {
-        if (!student.isLoggedIn()) {
+        if (!requester.isLoggedIn()) {
             showError(
-                    "Sesi mahasiswa tidak aktif. Silakan login kembali."
+                    "Sesi pengguna tidak aktif. Silakan login kembali."
             );
             return;
+        }
+
+        if (requester instanceof Lecturer) {
+            Lecturer lecturer = (Lecturer) requester;
+            if (lecturer.requiresAcademicConfirmation(makeupClassCheck.isSelected())
+                    && !academicConfirmCheck.isSelected()) {
+                showError("Mata Kuliah Pengganti wajib mengonfirmasi jadwal ke Bagian Akademik terlebih dahulu.");
+                return;
+            }
         }
 
         Facility selectedFacility =
@@ -339,7 +371,7 @@ public class BookingView extends VBox {
             );
 
             Booking booking = bookingService.createBooking(
-                    student,
+                    requester,
                     selectedFacility,
                     start,
                     end

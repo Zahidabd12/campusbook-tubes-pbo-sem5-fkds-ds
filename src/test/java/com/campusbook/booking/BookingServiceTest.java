@@ -5,6 +5,7 @@ import com.campusbook.model.ApprovalPolicy;
 import com.campusbook.model.Booking;
 import com.campusbook.model.BookingStatus;
 import com.campusbook.model.Facility;
+import com.campusbook.model.Lecturer;
 import com.campusbook.model.Student;
 import com.campusbook.service.AuthService;
 import com.campusbook.service.BookingRepository;
@@ -32,6 +33,7 @@ public class BookingServiceTest {
         testApproveBookingRules();
         testRejectBookingRules();
         testCancelBookingRules();
+        testLecturerBookingIntegration();
         testRollbackWhenRepositoryUpdateFails();
 
         System.out.printf("%nRingkasan: %d LULUS, %d GAGAL%n", passed, failed);
@@ -448,6 +450,52 @@ public class BookingServiceTest {
         // Guard null & ID tidak valid
         assertFalse("cancelBooking() menolak student null", service.cancelBooking(null, pending.getId()));
         assertFalse("cancelBooking() menolak ID tidak ditemukan", service.cancelBooking(owner, 999));
+    }
+
+    private static void testLecturerBookingIntegration() {
+        BookingRepository repo = new BookingRepository(false);
+        BookingService service = new BookingService(repo);
+
+        Admin admin = createDemoAdmin();
+        Lecturer lecturer = new Lecturer(
+                5,
+                "Dr. Aris Pratama, M.Kom.",
+                "dosen@campusbook.ac.id",
+                AuthService.hashPassword("dosen123"),
+                "198204152008011002"
+        );
+        Facility lab = createActiveLab();
+        LocalDateTime start = LocalDateTime.of(2026, 6, 18, 9, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 6, 18, 11, 0);
+
+        // Dosen belum login harus ditolak
+        assertThrowsIllegalState("createBooking() menolak dosen yang belum login",
+                () -> service.createBooking(lecturer, lab, start, end));
+
+        // Admin bukan peminjam harus ditolak
+        assertThrowsIllegalArg("createBooking() menolak peran Admin sebagai peminjam",
+                () -> service.createBooking(admin, lab, start, end));
+
+        assertTrue("Dosen dapat login sebelum mengajukan booking", lecturer.login());
+
+        // Pengajuan melalui Lecturer -> BookingService -> BookingRepository
+        Booking lecturerBooking = lecturer.createBooking(service, lab, start, end);
+        assertTrue("Lecturer.createBooking(service, ...) menghasilkan ID > 0 dari repository",
+                lecturerBooking != null && lecturerBooking.getId() > 0);
+        assertEquals("Status booking dosen harus PENDING", BookingStatus.PENDING, lecturerBooking.getStatus());
+        assertEquals("ID peminjam pada booking dosen harus sesuai ID dosen", 5, lecturerBooking.getStudentId());
+        assertTrue("Booking dosen tersimpan di BookingRepository", repo.findById(lecturerBooking.getId()) != null);
+        assertEquals("viewHistory(repo) mengembalikan 1 booking dosen", 1, lecturer.viewHistory(repo).size());
+
+        // Admin dapat menyetujui booking dosen dan dosen dapat membatalkan miliknya
+        assertTrue("Admin dapat menyetujui booking milik dosen", service.approveBooking(admin, lecturerBooking.getId()));
+        assertEquals("Status booking dosen setelah disetujui harus APPROVED",
+                BookingStatus.APPROVED, repo.findById(lecturerBooking.getId()).getStatus());
+
+        assertTrue("Dosen dapat membatalkan booking miliknya melalui BookingService",
+                lecturer.cancelBooking(service, lecturerBooking.getId()));
+        assertEquals("Status booking dosen setelah dibatalkan harus CANCELLED",
+                BookingStatus.CANCELLED, repo.findById(lecturerBooking.getId()).getStatus());
     }
 
     private static class FailingUpdateBookingRepository

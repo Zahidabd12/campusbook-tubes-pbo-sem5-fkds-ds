@@ -1,6 +1,7 @@
 package com.campusbook.ui;
 
 import com.campusbook.model.Admin;
+import com.campusbook.model.Lecturer;
 import com.campusbook.model.Student;
 import com.campusbook.model.User;
 import com.campusbook.service.ApiClient;
@@ -24,7 +25,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
-import com.campusbook.service.FacilityService;
 
 /**
  * JavaFX Login Screen & Role-Based Dashboard Preview for CampusBook.
@@ -142,6 +142,7 @@ public class LoginApp extends Application {
                 Label demoHint = new Label(
                                 "Akun Demo Lokal:\n" +
                                                 "Mahasiswa: zahid@campusbook.ac.id / student123\n" +
+                                                "Dosen: dosen@campusbook.ac.id / dosen123\n" +
                                                 "Admin: admin@campusbook.ac.id / admin123");
                 demoHint.setFont(Font.font("System", 11));
                 demoHint.setTextFill(Color.web("#64748B"));
@@ -172,9 +173,11 @@ public class LoginApp extends Application {
                 HBox header = new HBox(12);
                 header.setAlignment(Pos.CENTER_LEFT);
 
-                String roleTitle = authService.canAccessAdminPanel(user)
+                String roleTitle = (user instanceof Admin)
                                 ? "Dashboard Admin"
-                                : "Dashboard Mahasiswa";
+                                : (user instanceof Lecturer)
+                                                ? "Dashboard Dosen"
+                                                : "Dashboard Mahasiswa";
                 Label title = new Label("CampusBook - " + roleTitle);
                 title.setFont(Font.font("System", FontWeight.BOLD, 20));
                 title.setTextFill(Color.web("#0F172A"));
@@ -203,9 +206,11 @@ public class LoginApp extends Application {
 
                 String identityLine = (user instanceof Student)
                                 ? "NIM: " + ((Student) user).getNim()
-                                : (user instanceof Admin)
-                                                ? "NIP: " + ((Admin) user).getNip()
-                                                : "";
+                                : (user instanceof Lecturer)
+                                                ? "NIP: " + ((Lecturer) user).getNip()
+                                                : (user instanceof Admin)
+                                                                ? "NIP: " + ((Admin) user).getNip()
+                                                                : "";
 
                 profileBox.getChildren().addAll(
                                 new Label("Nama: " + user.getName()),
@@ -239,8 +244,8 @@ public class LoginApp extends Application {
                                 profileBox,
                                 accessBox);
 
-                // Tombol mahasiswa untuk mengajukan peminjaman.
-                if (user instanceof Student && authService.canCreateBooking(user)) {
+                // Tombol mahasiswa & dosen untuk mengajukan peminjaman.
+                if ((user instanceof Student || user instanceof Lecturer) && authService.canCreateBooking(user)) {
 
                         Button bookingButton = new Button("Ajukan Peminjaman");
                         bookingButton.setMaxWidth(Double.MAX_VALUE);
@@ -256,7 +261,7 @@ public class LoginApp extends Application {
                                 BookingView view = new BookingView(
                                                 bookingService,
                                                 facilityService,
-                                                (Student) user,
+                                                user,
                                                 () -> showDashboardScene(user));
 
                                 primaryStage.setScene(new Scene(view, 900, 650));

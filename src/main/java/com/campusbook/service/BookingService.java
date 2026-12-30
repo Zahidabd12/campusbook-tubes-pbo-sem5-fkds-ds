@@ -4,7 +4,9 @@ import com.campusbook.model.Admin;
 import com.campusbook.model.Booking;
 import com.campusbook.model.BookingStatus;
 import com.campusbook.model.Facility;
+import com.campusbook.model.Lecturer;
 import com.campusbook.model.Student;
+import com.campusbook.model.User;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -44,28 +46,31 @@ public class BookingService {
 
     /**
      * Membuat pengajuan peminjaman baru berstatus {@link BookingStatus#PENDING}
-     * setelah memvalidasi data mahasiswa, fasilitas aktif, rentang waktu, dan
+     * untuk peminjam bertipe {@link Student} maupun {@link Lecturer}
+     * setelah memvalidasi data peminjam, fasilitas aktif, rentang waktu, dan
      * ketersediaan jadwal (tidak bentrok dengan peminjaman berstatus {@code APPROVED}).
      *
-     * @param student  mahasiswa peminjam
-     * @param facility fasilitas yang akan dipinjam
-     * @param start    waktu mulai peminjaman
-     * @param end      waktu selesai peminjaman
+     * @param requester peminjam ({@link Student} atau {@link Lecturer})
+     * @param facility  fasilitas yang akan dipinjam
+     * @param start     waktu mulai peminjaman
+     * @param end       waktu selesai peminjaman
      * @return objek {@link Booking} yang baru dibuat dan tersimpan
-     * @throws IllegalArgumentException jika input tidak valid (null, ID tidak valid, atau start &gt;= end)
-     * @throws IllegalStateException    jika fasilitas tidak aktif, jadwal bentrok, atau penyimpanan gagal
+     * @throws IllegalArgumentException jika input tidak valid (null, peran bukan peminjam, ID tidak valid, atau start &gt;= end)
+     * @throws IllegalStateException    jika peminjam belum login, fasilitas tidak aktif, jadwal bentrok, atau penyimpanan gagal
      */
-    public Booking createBooking(Student student, Facility facility, LocalDateTime start, LocalDateTime end) {
-        if (student == null) {
-            throw new IllegalArgumentException("Data mahasiswa tidak boleh kosong.");
+    public Booking createBooking(User requester, Facility facility, LocalDateTime start, LocalDateTime end) {
+        if (requester == null) {
+            throw new IllegalArgumentException("Data peminjam tidak boleh kosong.");
         }
-
-        if (student.getId() <= 0) {
-            throw new IllegalArgumentException("ID mahasiswa tidak valid.");
+        if (!(requester instanceof Student) && !(requester instanceof Lecturer)) {
+            throw new IllegalArgumentException("Hanya mahasiswa atau dosen yang diizinkan mengajukan peminjaman.");
         }
-        if (!student.isLoggedIn()) {
+        if (requester.getId() <= 0) {
+            throw new IllegalArgumentException("ID peminjam tidak valid.");
+        }
+        if (!requester.isLoggedIn()) {
             throw new IllegalStateException(
-                "Mahasiswa harus login untuk mengajukan peminjaman."
+                "Pengguna harus login untuk mengajukan peminjaman."
             );
         }
         if (facility == null) {
@@ -92,7 +97,7 @@ public class BookingService {
             );
         }
 
-        Booking booking = new Booking(0, student.getId(), facility, start, end);
+        Booking booking = new Booking(0, requester.getId(), facility, start, end);
         booking.submit();
         if (!bookingRepository.save(booking)) {
             throw new IllegalStateException("Gagal menyimpan pengajuan peminjaman ke repository.");
@@ -197,25 +202,28 @@ public class BookingService {
     }
 
     /**
-     * Membatalkan peminjaman milik mahasiswa tertentu yang masih berstatus
-     * {@link BookingStatus#PENDING} atau {@link BookingStatus#APPROVED}.
+     * Membatalkan peminjaman milik peminjam ({@link Student} atau {@link Lecturer})
+     * yang masih berstatus {@link BookingStatus#PENDING} atau {@link BookingStatus#APPROVED}.
      *
-     * @param student   mahasiswa pemilik peminjaman
+     * @param requester peminjam pemilik peminjaman ({@link Student} atau {@link Lecturer})
      * @param bookingId ID peminjaman yang akan dibatalkan
      * @return {@code true} jika status berhasil diperbarui menjadi {@link BookingStatus#CANCELLED}
      */
-    public boolean cancelBooking(Student student, int bookingId) {
-        if (student == null || student.getId() <= 0 || bookingId <= 0) {
+    public boolean cancelBooking(User requester, int bookingId) {
+        if (requester == null || requester.getId() <= 0 || bookingId <= 0) {
             return false;
         }
-        if (!student.isLoggedIn()) {
+        if (!(requester instanceof Student) && !(requester instanceof Lecturer)) {
+            return false;
+        }
+        if (!requester.isLoggedIn()) {
             return false;
         }
         Booking booking = bookingRepository.findById(bookingId);
         if (booking == null) {
             return false;
         }
-        if (booking.getStudentId() != student.getId()) {
+        if (booking.getStudentId() != requester.getId()) {
             return false;
         }
         BookingStatus currentStatus = booking.getStatus();
